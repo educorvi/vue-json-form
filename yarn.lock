@@ -4901,11 +4901,11 @@ __metadata:
   linkType: hard
 
 "baseline-browser-mapping@npm:^2.10.12":
-  version: 2.10.19
-  resolution: "baseline-browser-mapping@npm:2.10.19"
+  version: 2.11.42
+  resolution: "baseline-browser-mapping@npm:2.11.42"
   bin:
     baseline-browser-mapping: dist/cli.cjs
-  checksum: 10/69a56e698e0815312d9101463cd5e9d9d192ba670213fb8fdbc3857c25b93cb1590685efe3776a2714931ebba5d2d546489e2aed548aa8edd07849747f999893
+  checksum: 10/46ec9ff31fbb5d4360dc0470e39a5f3d103d9121840588099feca7ed426b3f49cf6920b99bfb469a022dbf9ec8e72d9cf88ec1a88d29d36cc8aebec4bae1ed8e
   languageName: node
   linkType: hard
 
