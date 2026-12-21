@@ -3,7 +3,7 @@
  */
 
 export function usePageError(
-    error: MaybeRefOrGetter<any>,
+    error: MaybeRefOrGetter<unknown>,
     status?: MaybeRefOrGetter<string | undefined>
 ) {
     const resolvedError = computed(() => {
@@ -24,23 +24,37 @@ export function usePageError(
     const isNotFound = computed(() => {
         const err = resolvedError.value;
         if (!err) return false;
-
-        // ── 1. Direct status checks ──
-        if (err.statusCode === 404 || err.status === 404) return true;
-
+        if (typeof err !== 'object') return false;
+        const candidate = err as {
+            statusCode?: number;
+            status?: number;
+        };
+        if (candidate.statusCode === 404 || candidate.status === 404) {
+            return true;
+        }
         return false;
     });
 
     const errorMessage = computed(() => {
         const err = resolvedError.value;
         if (!err) return null;
-        // Prefer the descriptive message from the response body
-        return (
-            err?.data?.message ??
-            err.message ??
-            err.statusMessage ??
-            String(err)
-        );
+        if (typeof err === 'object') {
+            const candidate = err as {
+                data?: { message?: unknown } | null;
+                message?: unknown;
+                statusMessage?: unknown;
+            };
+            if (typeof candidate.data?.message === 'string') {
+                return candidate.data.message;
+            }
+            if (typeof candidate.message === 'string') {
+                return candidate.message;
+            }
+            if (typeof candidate.statusMessage === 'string') {
+                return candidate.statusMessage;
+            }
+        }
+        return String(err);
     });
 
     return {

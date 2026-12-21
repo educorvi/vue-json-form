@@ -55,6 +55,38 @@ function onOrderByChange(v: unknown) {
     const option = props.sortOptions.find((o) => o.value === v);
     if (option) emit('update:orderBy', option.value);
 }
+
+function sortIcon(value: string): string {
+    switch (value) {
+        case 'name':
+        case 'title':
+        case 'lastname':
+            return 'ph:user';
+        case 'email':
+            return 'ph:envelope';
+        case 'role':
+            return 'ph:shield-check';
+        case 'scope':
+        case 'member_count':
+            return 'ph:folder';
+        case 'expires_at':
+        case 'expire':
+            return 'ph:calendar';
+        case 'created':
+            return 'ph:calendar-plus';
+        case 'updated':
+            return 'ph:calendar-blank';
+        case 'last_activity':
+        case 'activity':
+            return 'ph:pulse';
+        default:
+            return 'ph:sort-ascending';
+    }
+}
+
+const sortInputIcon = computed(() =>
+    sortIcon(String(props.orderBy))
+);
 </script>
 
 <template>
@@ -79,11 +111,15 @@ function onOrderByChange(v: unknown) {
         <!-- Sort controls (inline, joined) -->
         <BCol sm="auto" class="mt-2 mt-sm-0">
             <BInputGroup>
+                <BInputGroupText>
+                    <Icon :name="sortInputIcon" :size="15" />
+                </BInputGroupText>
                 <BFormSelect
                     :model-value="orderBy"
                     :options="sortOptions"
                     text-field="label"
                     value-field="value"
+                    size="sm"
                     @update:model-value="onOrderByChange"
                 />
 

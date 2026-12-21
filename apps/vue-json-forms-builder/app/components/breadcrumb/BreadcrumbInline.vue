@@ -12,6 +12,8 @@ defineProps<{
     parentPath: Array<{ name: string; path_segment?: string }>;
     /** Optional URL fragment (e.g. '#permissions') to append to each link */
     fragment?: string;
+    /** Navigate to each group's edit page instead of its detail page */
+    editPage?: boolean;
 }>();
 </script>
 
@@ -22,12 +24,19 @@ defineProps<{
         <template v-for="(entry, idx) in parentPath" :key="idx">
             <NuxtLink
                 :to="
-                    Routes.groupsDetail(
-                        parentPath
-                            .slice(0, idx + 1)
-                            .map((e) => e.path_segment ?? e.name)
-                            .join('/')
-                    ) + (fragment ? `#${fragment}` : '')
+                    (editPage
+                        ? Routes.groupsEdit(
+                              parentPath
+                                  .slice(0, idx + 1)
+                                  .map((e) => e.path_segment ?? e.name)
+                                  .join('/')
+                          )
+                        : Routes.groupsDetail(
+                              parentPath
+                                  .slice(0, idx + 1)
+                                  .map((e) => e.path_segment ?? e.name)
+                                  .join('/')
+                          )) + (fragment ? `#${fragment}` : '')
                 "
                 class="text-secondary text-decoration-none"
                 @click.stop

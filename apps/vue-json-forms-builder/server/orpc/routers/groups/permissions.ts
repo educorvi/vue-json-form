@@ -83,12 +83,6 @@ export const groupPermissionProcedures = {
             const user = getUserFromContext(context);
             const groupService = new GroupService(AppDataSource);
             const group = await groupService.getByIdOrSlug(input.params.id);
-            await requireGroupAccess(
-                AppDataSource,
-                { id: user.id, role: mapContextUserRolesToDbRole(user.roles) },
-                group.id,
-                ResourceManagePermissionsPermission
-            );
             const permService = new PermissionService(AppDataSource);
             const updated = await permService.patch(
                 input.params.permissionId,
@@ -110,12 +104,6 @@ export const groupPermissionProcedures = {
             const user = getUserFromContext(context);
             const groupService = new GroupService(AppDataSource);
             const group = await groupService.getByIdOrSlug(input.params.id);
-            await requireGroupAccess(
-                AppDataSource,
-                { id: user.id, role: mapContextUserRolesToDbRole(user.roles) },
-                group.id,
-                ResourceManagePermissionsPermission
-            );
             const permService = new PermissionService(AppDataSource);
             await permService.delete(
                 input.params.permissionId,

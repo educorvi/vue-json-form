@@ -10,7 +10,7 @@
 import type { PermissionEntry } from '@/composables/usePermission';
 import TimestampStats from '~/components/utils/TimestampStats.vue';
 
-defineProps<{
+const props = defineProps<{
     permissions: PermissionEntry[];
     loading?: boolean;
     totalCount: number;
@@ -19,6 +19,8 @@ defineProps<{
     pageSize: number;
     /** Whether the current user may add/edit/remove permissions (owner/admin only). */
     canManage?: boolean;
+    currentUserId?: string | null;
+    resourceType: 'groups' | 'forms';
 }>();
 
 const emit = defineEmits<{
@@ -29,6 +31,16 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+
+function isOwnRow(perm: PermissionEntry): boolean {
+    return !!props.currentUserId && perm.user?.id === props.currentUserId;
+}
+
+function leaveLabel(): string {
+    return props.resourceType === 'groups'
+        ? t('permissions.leaveGroup')
+        : t('permissions.leaveForm');
+}
 
 function formatDate(dateStr: string | null | undefined): string {
     if (!dateStr) return t('permissions.never');
@@ -83,54 +95,50 @@ function formatExpire(
             <BTbody>
                 <BTr v-for="perm in permissions" :key="perm.id">
                     <!-- User column -->
-                    <BTd>
+                    <BTd class="align-middle">
                         <UserPreviewCell
                             :name="perm.user?.name ?? ''"
                             :email="perm.user?.email ?? ''"
+                            :user-id="perm.user?.id"
+                            :is-current-user="isOwnRow(perm)"
                         />
                     </BTd>
 
                     <!-- Role column -->
-                    <BTd>
+                    <BTd class="align-middle">
                         <PermissionRoleTag :role="perm.role ?? ''" />
                     </BTd>
 
                     <!-- Scope / Source column -->
-                    <BTd>
+                    <BTd class="align-middle">
                         <template v-if="perm.scope === 'direct'">
                             <span class="text-secondary">
                                 {{ t('permissions.scope.direct') }}
                             </span>
                         </template>
                         <template v-else>
-                            <span class="text-secondary">
-                                {{ t('permissions.scope.inherited') }}
-                            </span>
                             <div
                                 v-if="perm.source_group_path?.length"
                                 class="d-block"
                             >
-                                <span class="text-muted small d-block">
-                                    {{
-                                        t('permissions.inheritedFrom', {
-                                            group:
-                                                perm.source_group_path[
-                                                    perm.source_group_path
-                                                        .length - 1
-                                                ]?.name ?? '',
-                                        })
-                                    }}
+                                <span class="text-secondary d-block">
+                                    {{ t('permissions.inheritedFrom') }}
                                 </span>
                                 <BreadcrumbInline
                                     :parent-path="perm.source_group_path"
                                     fragment="permissions"
+                                    edit-page
+                                    class="d-block mt-1 text-break"
                                 />
                             </div>
+                            <span v-else class="text-secondary">
+                                {{ t('permissions.scope.inherited') }}
+                            </span>
                         </template>
                     </BTd>
 
                     <!-- Expiration column -->
-                    <BTd>
+                    <BTd class="align-middle">
                         <span
                             :class="{
                                 'text-danger fw-medium': perm.expired,
@@ -142,7 +150,7 @@ function formatExpire(
                     </BTd>
 
                     <!-- Added timestamp (using created_by/updated_by like user tables) -->
-                    <BTd class="text-secondary">
+                    <BTd class="text-secondary align-middle">
                         <TimestampStats
                             :created="perm.created_by?.timestamp"
                             :updated="perm.updated_by?.timestamp"
@@ -150,23 +158,53 @@ function formatExpire(
                     </BTd>
 
                     <!-- Actions column -->
-                    <BTd class="text-end">
-                        <template v-if="perm.scope === 'direct' && canManage">
-                            <BButton
-                                variant="outline-secondary"
-                                size="sm"
-                                class="me-1"
-                                @click="emit('edit', perm)"
+                    <BTd class="text-end align-middle">
+                        <template
+                            v-if="
+                                perm.scope === 'direct' &&
+                                (canManage || isOwnRow(perm))
+                            "
+                        >
+                            <div
+                                class="d-flex align-items-center justify-content-end"
                             >
-                                <Icon name="ph:pencil-simple" :size="14" />
-                            </BButton>
-                            <BButton
-                                variant="outline-danger"
-                                size="sm"
-                                @click="emit('delete', perm)"
-                            >
-                                <Icon name="ph:trash" :size="14" />
-                            </BButton>
+                                <BDropdown
+                                    variant="link"
+                                    no-caret
+                                    placement="bottom-end"
+                                    teleport-to="body"
+                                    toggle-class="text-secondary p-0 border-0"
+                                    :toggle-attrs="{
+                                        'aria-label': t(
+                                            'permissions.columns.actions'
+                                        ),
+                                        'data-testid': `permission-actions-${perm.id}`,
+                                    }"
+                                >
+                                    <template #button-content>
+                                        <Icon name="ph:dots-three" :size="18" />
+                                    </template>
+                                    <BDropdownItem
+                                        v-if="canManage"
+                                        :data-testid="`permission-edit-${perm.id}`"
+                                        @click="emit('edit', perm)"
+                                    >
+                                        <Icon name="ph:pencil" />
+                                        {{ t('permissions.editMember') }}
+                                    </BDropdownItem>
+                                    <BDropdownItem
+                                        :data-testid="`permission-delete-${perm.id}`"
+                                        @click="emit('delete', perm)"
+                                    >
+                                        <Icon name="ph:trash" />
+                                        {{
+                                            isOwnRow(perm)
+                                                ? leaveLabel()
+                                                : t('permissions.removeMember')
+                                        }}
+                                    </BDropdownItem>
+                                </BDropdown>
+                            </div>
                         </template>
                     </BTd>
                 </BTr>

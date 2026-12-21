@@ -17,6 +17,17 @@ export interface BreadcrumbItem {
 
 type EntityType = keyof typeof ENTITY_CONFIG;
 
+interface BreadcrumbEntity {
+    id?: number;
+    name?: string;
+    title?: string;
+    parent_path?: Array<{
+        id?: number;
+        name: string;
+        path_segment?: string;
+    }> | null;
+}
+
 const ENTITY_CONFIG = {
     groups: { labelKey: 'nav.groups', icon: 'ph:folder', route: '/groups' },
     forms: { labelKey: 'nav.forms', icon: 'ph:file-text', route: '/forms' },
@@ -37,7 +48,7 @@ export function useAppBreadcrumb() {
      */
     function set(
         entityType: EntityType,
-        entity?: Record<string, any> | null,
+        entity?: BreadcrumbEntity | null,
         pageTitle?: string
     ): void {
         const config = ENTITY_CONFIG[entityType];
@@ -67,7 +78,7 @@ export function useAppBreadcrumb() {
             let entityRoute: string | undefined;
             if (entityType === 'groups') {
                 const path = buildGroupUrlPath(
-                    entity.parent_path,
+                    entity.parent_path ?? null,
                     entity.name ?? String(entity.id)
                 );
                 entityRoute = `/groups/detail?path=${encodeURIComponent(path)}`;

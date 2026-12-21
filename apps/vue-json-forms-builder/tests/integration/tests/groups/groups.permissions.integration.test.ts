@@ -124,6 +124,30 @@ describe('Group permissions', () => {
     });
 
     describe('expiration dates', () => {
+        it('rejects an expiration date that is not in the future', async () => {
+            const group = await createTestGroup(admin);
+            const { code } = new ORPCError('BAD_REQUEST');
+
+            await expect(
+                permissions.create({
+                    params: { id: String(group.id) },
+                    body: {
+                        user_id: targetUser.userId,
+                        role: 'guest',
+                        expire: '2000-01-01',
+                    },
+                })
+            ).rejects.toMatchObject({ code });
+
+            const perm = await createGroupPermission(group.id);
+            await expect(
+                permissions.patch({
+                    params: { id: String(group.id), permissionId: perm.id },
+                    body: { expire: '2000-01-01' },
+                })
+            ).rejects.toMatchObject({ code });
+        });
+
         it('round-trips the expiry date as YYYY-MM-DD on create and list', async () => {
             // Given a group and a permission with an expiry date exist
             const group = await createTestGroup(admin);

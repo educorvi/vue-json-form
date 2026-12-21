@@ -69,6 +69,23 @@ export class PermissionService {
         this.dataSource = dataSource;
     }
 
+    private _assertFutureExpire(
+        expire: string | null | undefined
+    ): void {
+        if (!expire) return;
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const year = tomorrow.getFullYear();
+        const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
+        const day = String(tomorrow.getDate()).padStart(2, '0');
+        const minimum = `${year}-${month}-${day}`;
+        if (expire < minimum) {
+            throw new ORPCError('BAD_REQUEST', {
+                message: 'Expiration date must be in the future.',
+            });
+        }
+    }
+
     async createForGroup(
         groupId: number,
         dto: CreatePermissionDto,
@@ -79,6 +96,7 @@ export class PermissionService {
             throw new ORPCError('BAD_REQUEST', {
                 message: 'A user_id is required.',
             });
+        this._assertFutureExpire(dto.expire);
         const userId = dto.user_id;
         // Editors may grant non-owner roles; owners/admins may grant any role.
         await this._assertActorCanManage(actorId, actorRole, 'group', groupId, {
@@ -133,6 +151,7 @@ export class PermissionService {
             throw new ORPCError('BAD_REQUEST', {
                 message: 'A user_id is required.',
             });
+        this._assertFutureExpire(dto.expire);
         const userId = dto.user_id;
         // Editors may grant non-owner roles; owners/admins may grant any role.
         await this._assertActorCanManage(actorId, actorRole, 'form', formId, {
@@ -201,6 +220,8 @@ export class PermissionService {
         const targetRole = perm.role ?? null;
         const newRole = dto.role ?? null;
 
+        this._assertFutureExpire(dto.expire);
+
         // Editors may only adjust editor/guest permissions and may never
         // touch owner permissions (neither demote an owner nor grant one).
         await this._assertActorCanManage(
@@ -256,6 +277,17 @@ export class PermissionService {
             });
 
         const targetRole = perm.role ?? null;
+
+        // Leaving a resource is allowed for the permission owner themselves.
+        // This bypass is intentionally limited to direct permission deletion
+        // and still preserves the last-owner invariant.
+        if (perm.user?.id === actorId) {
+            if (targetRole === 'owner') {
+                await this._assertAtLeastOneOwnerRemains(scopeKey, scopeValue);
+            }
+            await this.repo.delete(id);
+            return;
+        }
 
         // Editors may only delete editor/guest permissions.
         await this._assertActorCanManage(

@@ -3,6 +3,20 @@ import type z from 'zod';
 type Timestamp = z.infer<typeof z.iso.datetime>;
 
 /**
+ * Return tomorrow as a date-only value for HTML date inputs.
+ * Uses local date components to avoid timezone day shifts.
+ */
+export function tomorrowDateOnly(): string {
+    const date = new Date();
+    date.setHours(12, 0, 0, 0);
+    date.setDate(date.getDate() + 1);
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
  * Format an ISO date to a locale-aware date string.
  * By default formats as a short date. Pass additional `Intl.DateTimeFormatOptions`
  * to include time, seconds, etc.

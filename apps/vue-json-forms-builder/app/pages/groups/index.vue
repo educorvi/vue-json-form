@@ -10,10 +10,15 @@
  * Groups are displayed in an expandable tree via GroupTreeTable.
  */
 import type { z } from 'zod';
-import type { zListGroupsQuery } from '~~/server/orpc/generated/zod.gen';
+import type {
+    zListGroupsQuery,
+    zGroupElement,
+} from '~~/server/orpc/generated/zod.gen';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
+import { getErrorMessage } from '@/utils/errors';
 type GroupsQuery = z.infer<typeof zListGroupsQuery>;
 type OrderBy = GroupsQuery['order_by'];
+type ChildItem = z.infer<typeof zGroupElement>;
 
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
 
@@ -61,27 +66,31 @@ function onSearchChange(val: string) {
 }
 
 // ── Delete modal ─────────────────────────────────────────────────────────────
-const deleteTarget = ref<any>(null);
+const deleteTarget = ref<ChildItem | null>(null);
 const showDeleteModal = ref(false);
 const deletePending = ref(false);
 const deleteError = ref<string | null>(null);
 
-function onDelete(item: any) {
+function onDelete(item: ChildItem) {
     deleteTarget.value = item;
     showDeleteModal.value = true;
 }
 
-async function onDeleteConfirm(item: any) {
+async function onDeleteConfirm(item: ChildItem) {
     deletePending.value = true;
     deleteError.value = null;
     try {
-        await orpc.groups.delete({ params: { id: String(item.id) } });
+        if (item.type === 'form') {
+            await orpc.forms.delete({ params: { id: String(item.id) } });
+        } else {
+            await orpc.groups.delete({ params: { id: String(item.id) } });
+        }
         showDeleteModal.value = false;
         deleteTarget.value = null;
         notify(t('groups.delete.deleteSuccess'), 'success');
         refreshNuxtData('groups');
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         deleteError.value = msg;
         notify(msg, 'danger');
     } finally {
@@ -89,7 +98,7 @@ async function onDeleteConfirm(item: any) {
     }
 }
 
-function onEdit(item: any) {
+function onEdit(item: ChildItem) {
     if (item.type === 'form') {
         const path = buildFormUrlPath(item);
         router.push(Routes.formsEdit(path));
@@ -102,7 +111,7 @@ function onEdit(item: any) {
     }
 }
 
-function onNavigate(item: any) {
+function onNavigate(item: ChildItem) {
     if (item.type === 'form') {
         const path = buildFormUrlPath(item);
         router.push(Routes.formsDetail(path));

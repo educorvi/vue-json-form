@@ -13,6 +13,7 @@ import {
     zListFormPermissionsQuery,
 } from '~~/server/orpc/generated/zod.gen';
 import type { ElementRole } from '@/utils/api-types';
+import { getErrorMessage } from '@/utils/errors';
 import type z from 'zod';
 
 export type PermissionEntry = z.infer<typeof zPermission>;
@@ -158,8 +159,8 @@ export function usePermission(
             permissions.value = result.data;
             totalCount.value = result.total_count ?? 0;
             totalPages.value = result.total_pages ?? 0;
-        } catch (err: any) {
-            const msg = err?.message ?? String(err);
+        } catch (err: unknown) {
+            const msg = getErrorMessage(err);
             error.value = msg;
             permissions.value = [];
         } finally {

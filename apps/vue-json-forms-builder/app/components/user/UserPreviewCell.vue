@@ -1,11 +1,29 @@
 <script setup lang="ts">
 import UserRoleCell from '~/components/user/UserRoleCell.vue';
 
-defineProps<{
+const props = defineProps<{
     name: string;
     email: string;
     role?: string;
+    userId?: string;
+    isCurrentUser?: boolean;
+    inheritTextColor?: boolean;
 }>();
+
+const { t } = useI18n();
+const { user: sessionUser } = useUserSession();
+
+const showCurrentUserBadge = computed(() => {
+    if (props.isCurrentUser === true) return true;
+    if (props.userId && props.userId === sessionUser.value?.id) return true;
+    if (
+        props.email &&
+        props.email.toLowerCase() ===
+            sessionUser.value?.email?.toLowerCase()
+    )
+        return true;
+    return false;
+});
 
 function initials(name: string): string {
     return name
@@ -28,12 +46,25 @@ function initials(name: string): string {
         >
             {{ initials(name) }}
         </span>
-        <div class="d-flex flex-column">
-            <span class="fw-medium d-flex align-items-center gap-2">
+        <div class="d-flex flex-column min-w-0">
+            <span
+                class="fw-medium d-flex align-items-center gap-2"
+            >
                 {{ name }}
+                <span
+                    v-if="showCurrentUserBadge"
+                    class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis fw-normal"
+                >
+                    {{ t('permissions.currentUser') }}
+                </span>
                 <UserRoleCell v-if="role" :role="role" />
             </span>
-            <span class="small text-secondary">{{ email }}</span>
+            <span
+                class="small"
+                :class="inheritTextColor ? '' : 'text-secondary'"
+            >
+                {{ email }}
+            </span>
         </div>
     </div>
 </template>

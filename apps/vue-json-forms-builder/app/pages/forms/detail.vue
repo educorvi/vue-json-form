@@ -6,6 +6,7 @@
 import VueJsonFormBuilder, {
     type CollabConfig,
 } from '@educorvi/vue-json-forms-builder';
+import { getErrorMessage } from '@/utils/errors';
 
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
 
@@ -48,7 +49,7 @@ const {
     () => orpc.forms.get({ params: { id: formPath.value } }),
     {
         watch: [formPath],
-        transform: (raw: any) => {
+        transform: (raw) => {
             if (raw) setBreadcrumb('forms', raw);
             return raw;
         },
@@ -139,9 +140,9 @@ async function onDefinitionChange(definition: object) {
                 body: { definition: definition as Record<string, unknown> },
             });
             notify(t('forms.detail.schemaSaveSuccess'), 'success');
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error('Failed to save form content', err);
-            const msg = err?.message ?? String(err);
+            const msg = getErrorMessage(err);
             notify(`${t('forms.detail.schemaSaveError')}: ${msg}`, 'danger');
         }
     }, 1000);
@@ -190,7 +191,7 @@ async function onDefinitionChange(definition: object) {
                     v-if="isNotFound"
                     icon="ph:warning-circle"
                     :title="t('forms.detail.notFound')"
-                    :description="errorMessage"
+                    :description="errorMessage ?? ''"
                     :action-route="Routes.FORMS"
                     :action-label="t('forms.detail.backToForms')"
                 />
@@ -198,7 +199,7 @@ async function onDefinitionChange(definition: object) {
                     v-else
                     icon="ph:bug"
                     :title="t('common.errorTitle')"
-                    :description="errorMessage"
+                    :description="errorMessage ?? ''"
                     :action-route="Routes.FORMS"
                     :action-label="t('forms.detail.backToForms')"
                 />

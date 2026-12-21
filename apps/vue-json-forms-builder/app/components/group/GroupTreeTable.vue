@@ -9,6 +9,7 @@
 import TimestampStats from '~/components/utils/TimestampStats.vue';
 import type { zGroupElement } from '~~/server/orpc/generated/zod.gen';
 import type z from 'zod';
+import { getErrorMessage } from '@/utils/errors';
 
 type ChildItem = z.infer<typeof zGroupElement>;
 
@@ -84,8 +85,8 @@ async function fetchChildren(group: ChildItem) {
         st.totalCount = result.total_count ?? st.items.length;
         st.totalPages = result.total_pages ?? 1;
         st.loaded = true;
-    } catch (err: any) {
-        st.error = err?.message ?? String(err);
+    } catch (err: unknown) {
+        st.error = getErrorMessage(err);
     } finally {
         st.loading = false;
     }
@@ -331,9 +332,9 @@ function itemLink(item: ChildItem): string {
                     <GroupTreeTable
                         :items="childrenState[item.id]!.items"
                         :depth="depth + 1"
-                        @edit="(g: any) => emit('edit', g)"
-                        @delete="(g: any) => emit('delete', g)"
-                        @navigate="(g: any) => emit('navigate', g)"
+                        @edit="(g: ChildItem) => emit('edit', g)"
+                        @delete="(g: ChildItem) => emit('delete', g)"
+                        @navigate="(g: ChildItem) => emit('navigate', g)"
                     />
 
                     <div

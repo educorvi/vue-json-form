@@ -20,6 +20,7 @@ import {
 } from '@/composables/usePermission';
 import type { ResourceWithAccess } from '@/composables/useResourceAccess';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
+import { getErrorMessage } from '@/utils/errors';
 
 const props = defineProps<{
     resourceType: 'groups' | 'forms';
@@ -107,8 +108,8 @@ async function handleAdd(data: {
         notify(t('permissions.addSuccess'), 'success');
         showAddModal.value = false;
         await fetchPermissions();
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         notify(`${t('permissions.createError')}: ${msg}`, 'danger');
     }
 }
@@ -183,8 +184,8 @@ async function applyEdit(
         showEditModal.value = false;
         editingPermission.value = null;
         await fetchPermissions();
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         notify(`${t('permissions.patchError')}: ${msg}`, 'danger');
     }
 }
@@ -244,8 +245,8 @@ async function confirmTypedAction() {
         showEditModal.value = false;
         editingPermission.value = null;
         await fetchPermissions();
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         typedConfirmError.value = msg;
         notify(
             `${
@@ -289,8 +290,8 @@ async function confirmDelete() {
         showDeleteModal.value = false;
         deletingPermission.value = null;
         await fetchPermissions();
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         deleteError.value = msg;
         notify(`${t('permissions.deleteError')}: ${msg}`, 'danger');
     } finally {
@@ -304,6 +305,7 @@ async function confirmDelete() {
         id="permissions"
         :title="t('settings.permissions')"
         :description="t('settings.permissionsDescription')"
+        icon="ph:users"
     >
         <template #actions>
             <BButton
@@ -349,6 +351,8 @@ async function confirmDelete() {
             :current-page="currentPage"
             :page-size="pageSize"
             :can-manage="canManage"
+            :current-user-id="currentUserId"
+            :resource-type="resourceType"
             @update:current-page="currentPage = $event"
             @update:page-size="pageSize = $event"
             @edit="onEdit"
@@ -384,18 +388,39 @@ async function confirmDelete() {
     <!-- Delete confirmation modal -->
     <BModal
         v-model="showDeleteModal"
-        :title="t('permissions.deleteTitle')"
-        :ok-title="t('common.delete')"
+        :title="
+            deletingPermission && isOwnRow(deletingPermission)
+                ? resourceType === 'groups'
+                    ? t('permissions.leaveGroup')
+                    : t('permissions.leaveForm')
+                : t('permissions.removeMember')
+        "
+        :ok-title="
+            deletingPermission && isOwnRow(deletingPermission)
+                ? resourceType === 'groups'
+                    ? t('permissions.leaveGroup')
+                    : t('permissions.leaveForm')
+                : t('permissions.removeMember')
+        "
         :cancel-title="t('common.cancel')"
         :ok-variant="'danger'"
         :ok-disabled="deletePending"
         @ok="confirmDelete"
     >
-        <p>{{ t('permissions.deleteConfirm') }}</p>
+        <p>
+            {{
+                deletingPermission && isOwnRow(deletingPermission)
+                    ? resourceType === 'groups'
+                        ? t('permissions.leaveGroupConfirm')
+                        : t('permissions.leaveFormConfirm')
+                    : t('permissions.removeMemberConfirm')
+            }}
+        </p>
         <div v-if="deletingPermission" class="mb-2">
             <UserPreviewCell
                 :name="deletingPermission.user?.name ?? ''"
                 :email="deletingPermission.user?.email ?? ''"
+                :user-id="deletingPermission.user?.id"
             />
         </div>
         <BAlert v-if="deleteError" show variant="danger" class="mb-0">
@@ -409,7 +434,9 @@ async function confirmDelete() {
         v-model="showTypedConfirm"
         :title="
             typedConfirmState.kind === 'delete-self'
-                ? t('permissions.onlyOwner.deleteTitle')
+                ? resourceType === 'groups'
+                    ? t('permissions.leaveGroup')
+                    : t('permissions.leaveForm')
                 : t('permissions.onlyOwner.demoteTitle')
         "
         :warning="

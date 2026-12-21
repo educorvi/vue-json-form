@@ -63,18 +63,22 @@ const pageSizeSelectOptions = computed(() =>
         />
 
         <!-- Page size selector — wraps last on small screens -->
-        <BFormSelect
-            :model-value="pageSize"
-            :options="pageSizeSelectOptions"
-            text-field="label"
-            value-field="value"
-            size="sm"
-            class="w-auto small"
-            style="min-width: 5rem"
-            :title="t('common.pageSizeLabel')"
-            @update:model-value="
-                (v: unknown) => emit('update:pageSize', Number(v))
-            "
-        />
+        <BInputGroup size="sm" style="width: auto">
+            <BInputGroupText>
+                <Icon name="ph:list-numbers" :size="15" />
+            </BInputGroupText>
+            <BFormSelect
+                :model-value="pageSize"
+                :options="pageSizeSelectOptions"
+                text-field="label"
+                value-field="value"
+                size="sm"
+                style="min-width: 5rem"
+                :title="t('common.pageSizeLabel')"
+                @update:model-value="
+                    (v: unknown) => emit('update:pageSize', Number(v))
+                "
+            />
+        </BInputGroup>
     </div>
 </template>

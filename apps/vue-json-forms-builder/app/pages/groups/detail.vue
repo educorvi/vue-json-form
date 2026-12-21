@@ -4,7 +4,12 @@
  * Path is the URL-encoded group path (e.g. "educorvi%2Fonboarding").
  */
 
+import type { z } from 'zod';
+import type { zGroupElement } from '~~/server/orpc/generated/zod.gen';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
+import { getErrorMessage } from '@/utils/errors';
+
+type ChildItem = z.infer<typeof zGroupElement>;
 
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
 
@@ -27,7 +32,7 @@ const {
     () => orpc.groups.get({ params: { id: groupPath.value } }),
     {
         watch: [groupPath],
-        transform: (raw: any) => {
+        transform: (raw) => {
             if (raw) setBreadcrumb('groups', raw);
             return raw;
         },
@@ -97,18 +102,18 @@ function onChildSearchChange(val: string) {
     childPage.value = 1;
 }
 
-const deleteTarget = ref<any>(null);
+const deleteTarget = ref<ChildItem | null>(null);
 const showDeleteModal = ref(false);
 const deletePending = ref(false);
 const deleteError = ref<string | null>(null);
 
-function onDelete(item: any) {
+function onDelete(item: ChildItem) {
     deleteTarget.value = item;
     showDeleteModal.value = true;
     deleteError.value = null;
 }
 
-async function onDeleteConfirm(item: any) {
+async function onDeleteConfirm(item: ChildItem) {
     deletePending.value = true;
     deleteError.value = null;
     try {
@@ -122,8 +127,8 @@ async function onDeleteConfirm(item: any) {
         notify(t('groups.delete.deleteSuccess'), 'success');
         refreshNuxtData(`group-children-${groupPath.value}`);
         refreshNuxtData(`group-detail-${groupPath.value}`);
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         deleteError.value = msg;
         notify(msg, 'danger');
     } finally {
@@ -131,7 +136,7 @@ async function onDeleteConfirm(item: any) {
     }
 }
 
-function onEditItem(item: any) {
+function onEditItem(item: ChildItem) {
     if (item.type === 'form') {
         const path = buildFormUrlPath(item);
         router.push(Routes.formsEdit(path));
@@ -144,7 +149,7 @@ function onEditItem(item: any) {
     }
 }
 
-function onNavigateItem(item: any) {
+function onNavigateItem(item: ChildItem) {
     if (item.type === 'form') {
         const path = buildFormUrlPath(item);
         router.push(Routes.formsDetail(path));
@@ -214,7 +219,7 @@ function editCurrent() {
                 v-if="isNotFound"
                 icon="ph:warning-circle"
                 :title="t('groups.notFound')"
-                :description="errorMessage"
+                :description="errorMessage ?? ''"
                 :action-route="Routes.GROUPS"
                 :action-label="t('groups.backToGroups')"
             />
@@ -222,7 +227,7 @@ function editCurrent() {
                 v-else
                 icon="ph:bug"
                 :title="t('common.errorTitle')"
-                :description="errorMessage"
+                :description="errorMessage ?? ''"
                 :action-route="Routes.GROUPS"
                 :action-label="t('groups.backToGroups')"
             />

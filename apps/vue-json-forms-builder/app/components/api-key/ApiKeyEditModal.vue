@@ -7,6 +7,7 @@
 <script setup lang="ts">
 import type { z } from 'zod';
 import type { zApiKey } from '~~/server/orpc/generated/zod.gen';
+import { getErrorMessage } from '@/utils/errors';
 
 type ApiKeyRow = z.infer<typeof zApiKey>;
 
@@ -64,9 +65,8 @@ async function submit() {
         emit('saved', updated);
         emit('update:modelValue', false);
         notify(t('apiKeys.edit.editSuccess'), 'success');
-    } catch (err: any) {
-        const msg =
-            err?.message ?? err?.data?.message ?? t('apiKeys.edit.editError');
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err, t('apiKeys.edit.editError'));
         errorMessage.value = msg;
         notify(msg, 'danger');
     } finally {

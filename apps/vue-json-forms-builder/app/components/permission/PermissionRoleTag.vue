@@ -14,21 +14,24 @@ const roleDescription = computed(() =>
     t(`permissions.roles.${props.role}Description`)
 );
 
-const bgClass = computed(() => {
+const roleIcon = computed(() => {
     switch (props.role) {
         case 'owner':
-            return 'bg-danger';
+            return 'ph:shield-check';
         case 'editor':
-            return 'bg-warning text-dark';
+            return 'ph:pencil-simple';
         default:
-            return 'bg-secondary';
+            return 'ph:eye';
     }
 });
 </script>
 
 <template>
     <span v-b-tooltip="roleDescription" style="cursor: help">
-        <span class="badge rounded-pill" :class="bgClass">
+        <span
+            class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis d-inline-flex align-items-center gap-1"
+        >
+            <Icon :name="roleIcon" :size="12" />
             {{ roleLabel }}
         </span>
     </span>

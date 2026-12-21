@@ -85,12 +85,6 @@ export const formPermissionProcedures = {
             const user = getUserFromContext(context);
             const formService = new FormService(AppDataSource);
             const form = await formService.getByIdOrSlug(input.params.id);
-            await requireFormAccess(
-                AppDataSource,
-                toAccessUser(user),
-                form.id,
-                ResourceManagePermissionsPermission
-            );
             const permService = new PermissionService(AppDataSource);
             const updated = await permService.patch(
                 input.params.permissionId,
@@ -112,12 +106,6 @@ export const formPermissionProcedures = {
             const user = getUserFromContext(context);
             const formService = new FormService(AppDataSource);
             const form = await formService.getByIdOrSlug(input.params.id);
-            await requireFormAccess(
-                AppDataSource,
-                toAccessUser(user),
-                form.id,
-                ResourceManagePermissionsPermission
-            );
             const permService = new PermissionService(AppDataSource);
             await permService.delete(
                 input.params.permissionId,

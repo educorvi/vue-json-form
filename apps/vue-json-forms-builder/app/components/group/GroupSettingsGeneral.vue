@@ -4,6 +4,7 @@
 <script setup lang="ts">
 import type { Visibility } from '@/utils/api-types';
 import { zVisibility } from '~~/server/orpc/generated/zod.gen';
+import VisibilitySelect from '~/components/custom/VisibilitySelect.vue';
 
 defineProps<{
     modelValue: string;
@@ -33,6 +34,7 @@ const emit = defineEmits<{
     <SettingsSection
         :title="$t('settings.general')"
         :description="$t('settings.generalDescription')"
+        icon="ph:sliders-horizontal"
     >
         <template #actions>
             <BButton
@@ -86,70 +88,71 @@ const emit = defineEmits<{
             </BCol>
         </BRow>
 
-        <BFormGroup
-            :label="$t('groups.edit.fields.title')"
-            label-class="fw-medium"
-        >
-            <BFormInput
-                :model-value="modelValue"
-                :placeholder="$t('groups.edit.fields.titlePlaceholder')"
-                :state="titleState"
-                @update:model-value="
-                    emit('update:modelValue', String($event ?? ''))
-                "
-            />
-            <BFormInvalidFeedback :force-show="titleState === false">
-                {{ $t('common.required') }}
-            </BFormInvalidFeedback>
-        </BFormGroup>
-
-        <BFormGroup
-            :label="$t('groups.edit.fields.description')"
-            label-class="fw-medium"
-        >
-            <BFormTextarea
-                :model-value="description"
-                :placeholder="$t('groups.edit.fields.descriptionPlaceholder')"
-                rows="2"
-                @update:model-value="
-                    emit('update:description', String($event ?? ''))
-                "
-            />
-        </BFormGroup>
-
-        <!-- Visibility -->
-        <BFormGroup
-            :label="$t('visibility.label')"
-            label-class="fw-medium"
-            class="mb-0"
-        >
-            <BFormSelect
-                :model-value="visibility ?? 'visible'"
-                :disabled="parentVisibility === 'private'"
-                @update:model-value="
-                    emit(
-                        'update:visibility',
-                        zVisibility.catch('visible').parse($event)
-                    )
-                "
+        <div class="d-flex flex-column gap-3">
+            <BFormGroup
+                :label="$t('groups.edit.fields.title')"
+                label-class="fw-medium"
+                class="mb-0"
             >
-                <option value="visible">{{ $t('visibility.visible') }}</option>
-                <option value="private">{{ $t('visibility.private') }}</option>
-            </BFormSelect>
-            <BFormText
-                v-if="parentVisibility === 'private'"
-                class="text-warning"
+                <BFormInput
+                    :model-value="modelValue"
+                    :placeholder="$t('groups.edit.fields.titlePlaceholder')"
+                    :state="titleState"
+                    @update:model-value="
+                        emit('update:modelValue', String($event ?? ''))
+                    "
+                />
+                <BFormInvalidFeedback :force-show="titleState === false">
+                    {{ $t('common.required') }}
+                </BFormInvalidFeedback>
+            </BFormGroup>
+
+            <BFormGroup
+                :label="$t('groups.edit.fields.description')"
+                label-class="fw-medium"
+                class="mb-0"
             >
-                <Icon name="ph:lock" :size="14" class="me-1" />
-                {{ $t('visibility.parentPrivate') }}
-            </BFormText>
-            <BFormText v-else-if="visibility === 'visible'">
-                {{ $t('visibility.visibleDescription') }}
-            </BFormText>
-            <BFormText v-else>
-                {{ $t('visibility.privateDescription') }}
-            </BFormText>
-        </BFormGroup>
+                <BFormTextarea
+                    :model-value="description"
+                    :placeholder="$t('groups.edit.fields.descriptionPlaceholder')"
+                    rows="2"
+                    @update:model-value="
+                        emit('update:description', String($event ?? ''))
+                    "
+                />
+            </BFormGroup>
+
+            <!-- Visibility -->
+            <BFormGroup
+                :label="$t('visibility.label')"
+                label-class="fw-medium"
+                class="mb-0"
+            >
+                <VisibilitySelect
+                    :model-value="visibility ?? 'visible'"
+                    :disabled="parentVisibility === 'private'"
+                    @update:model-value="
+                        emit(
+                            'update:visibility',
+                            zVisibility.catch('visible').parse($event)
+                        )
+                    "
+                />
+                <BFormText
+                    v-if="parentVisibility === 'private'"
+                    class="text-warning"
+                >
+                    <Icon name="ph:lock" :size="14" class="me-1" />
+                    {{ $t('visibility.parentPrivate') }}
+                </BFormText>
+                <BFormText v-else-if="visibility === 'visible'">
+                    {{ $t('visibility.visibleDescription') }}
+                </BFormText>
+                <BFormText v-else>
+                    {{ $t('visibility.privateDescription') }}
+                </BFormText>
+            </BFormGroup>
+        </div>
 
         <BAlert
             v-if="savedMsg"

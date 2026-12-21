@@ -13,6 +13,7 @@ import ApiKeyDataTable from './ApiKeyDataTable.vue';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
 import ApiKeyCreateModal from '~/components/api-key/ApiKeyCreateModal.vue';
 import ApiKeyEditModal from '~/components/api-key/ApiKeyEditModal.vue';
+import { getErrorMessage } from '@/utils/errors';
 
 type ApiKeyRow = z.infer<typeof zApiKey>;
 type OrderBy = 'name' | 'created' | 'updated' | 'expires_at';
@@ -136,11 +137,8 @@ async function onDeleteConfirm(key: ApiKeyRow) {
         deleteTarget.value = null;
         notify(t('apiKeys.delete.deleteSuccess'), 'success');
         refresh();
-    } catch (err: any) {
-        const msg =
-            err?.message ??
-            err?.data?.message ??
-            t('apiKeys.delete.deleteError');
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err, t('apiKeys.delete.deleteError'));
         deleteError.value = msg;
         notify(msg, 'danger');
     } finally {

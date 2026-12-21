@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import type { z } from 'zod';
 import type { zApiKeyCreated } from '~~/server/orpc/generated/zod.gen';
+import { getErrorMessage } from '@/utils/errors';
 
 type CreatedApiKey = z.infer<typeof zApiKeyCreated>;
 
@@ -70,9 +71,8 @@ async function submit() {
         createdKey.value = key;
         emit('created', key);
         notify(t('apiKeys.new.createSuccess'), 'success');
-    } catch (err: any) {
-        const msg =
-            err?.message ?? err?.data?.message ?? t('apiKeys.new.createError');
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err, t('apiKeys.new.createError'));
         errorMessage.value = msg;
         notify(msg, 'danger');
     } finally {

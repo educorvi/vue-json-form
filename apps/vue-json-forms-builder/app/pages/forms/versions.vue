@@ -13,6 +13,7 @@ import { VueJsonForm, bootstrapComponents } from '@educorvi/vue-json-form';
 import { AjvValidator } from '@educorvi/vue-json-form-ajv-validator';
 import type z from 'zod';
 import { zFormVersionRef } from '~~/server/orpc/generated/zod.gen';
+import { getErrorMessage } from '@/utils/errors';
 
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
 
@@ -40,7 +41,7 @@ const {
     () => orpc.forms.get({ params: { id: formPath.value } }),
     {
         watch: [formPath],
-        transform: (raw: any) => {
+        transform: (raw) => {
             if (raw) setBreadcrumb('forms', raw, t('forms.versions.title'));
             return raw;
         },
@@ -128,9 +129,9 @@ async function previewLatest() {
             json: schema.json ?? null,
             ui: schema.ui ?? null,
         };
-    } catch (err: any) {
+    } catch (err: unknown) {
         notify(
-            `${t('forms.versions.previewLatestError')}: ${err?.message ?? String(err)}`,
+            `${t('forms.versions.previewLatestError')}: ${getErrorMessage(err)}`,
             'danger'
         );
     }
@@ -223,8 +224,8 @@ async function submitCreate() {
         notify(t('forms.versions.createSuccess'), 'success');
         showCreate.value = false;
         await refresh();
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         createError.value = msg;
         notify(`${t('forms.versions.createError')}: ${msg}`, 'danger');
     } finally {
@@ -328,7 +329,7 @@ function downloadArtifact() {
                 v-if="isNotFound"
                 icon="ph:warning-circle"
                 :title="t('forms.detail.notFound')"
-                :description="errorMessage"
+                :description="errorMessage ?? ''"
                 :action-route="Routes.FORMS"
                 :action-label="t('forms.detail.backToForms')"
             />
@@ -336,7 +337,7 @@ function downloadArtifact() {
                 v-else
                 icon="ph:bug"
                 :title="t('common.errorTitle')"
-                :description="errorMessage"
+                :description="errorMessage ?? ''"
                 :action-route="Routes.FORMS"
                 :action-label="t('forms.detail.backToForms')"
             />

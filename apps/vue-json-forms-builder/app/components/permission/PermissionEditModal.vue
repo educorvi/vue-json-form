@@ -7,7 +7,7 @@
 import type { PermissionEntry } from '@/composables/usePermission';
 import type { ElementRole } from '@/utils/api-types';
 import { isRoleAssignable } from '@/composables/usePermission';
-import BootstrapSelect from '~/components/custom/BootstrapSelect.vue';
+import { tomorrowDateOnly } from '@/utils/date';
 
 const props = defineProps<{
     modelValue: boolean;
@@ -34,6 +34,9 @@ const { t } = useI18n();
 const ROLES = ['owner', 'editor', 'guest'] as const;
 const editRole = ref<ElementRole>('editor');
 const editExpire = ref('');
+const expireExpanded = ref(false);
+
+const futureDateMin = tomorrowDateOnly();
 
 const roleOptions = computed(() => {
     return ROLES.map((role) => {
@@ -45,15 +48,31 @@ const roleOptions = computed(() => {
         return {
             value: role,
             label: t(`permissions.roles.${role}`),
+            description: t(`permissions.roles.${role}Description`),
             disabled: !assignable,
         };
     });
 });
 
-const canSubmit = computed(() => !!editRole.value);
+const roleInvalid = computed(
+    () =>
+        (!!props.inheritedRole &&
+            !isRoleAssignable(editRole.value, props.inheritedRole)) ||
+        (!!props.lockOwnerRole &&
+            editRole.value !== 'owner')
+);
 
-function handleSave() {
-    if (!props.permission) return;
+const canSubmit = computed(
+    () =>
+        !!editRole.value &&
+        !roleInvalid.value
+);
+
+function handleSave(event?: { preventDefault: () => void }) {
+    if (!props.permission || !canSubmit.value) {
+        event?.preventDefault();
+        return;
+    }
     const data: { role?: ElementRole; expire?: string | null } = {};
     if (editRole.value !== props.permission.role) {
         data.role = editRole.value;
@@ -74,6 +93,7 @@ watch(
             editExpire.value = props.permission.expire
                 ? props.permission.expire.slice(0, 10)
                 : '';
+            expireExpanded.value = !!editExpire.value;
         }
     }
 );
@@ -93,6 +113,7 @@ watch(
             <UserPreviewCell
                 :name="permission.user?.name ?? ''"
                 :email="permission.user?.email ?? ''"
+                :user-id="permission.user?.id"
             />
         </div>
 
@@ -100,25 +121,28 @@ watch(
             :label="t('permissions.form.role')"
             label-class="fw-medium"
             class="mb-3"
+            :state="roleInvalid ? false : null"
         >
-            <BootstrapSelect
+            <PermissionRoleSelect
                 v-model="editRole"
                 :options="roleOptions"
-                option-label="label"
-                option-value="value"
                 :placeholder="t('permissions.form.rolePlaceholder')"
+                allow-disabled-selection
+                :invalid="roleInvalid"
                 class="w-100"
             />
-            <BFormText
-                v-if="lockOwnerRole"
-                class="text-danger d-flex align-items-center gap-1"
+            <BFormInvalidFeedback
+                v-if="roleInvalid && lockOwnerRole"
+                :state="false"
+                force-show
             >
                 <Icon name="ph:warning" :size="14" />
                 {{ t('permissions.onlyOwner.roleLockedHint') }}
-            </BFormText>
-            <BFormText
-                v-else-if="inheritedRole"
-                class="text-warning d-flex align-items-center gap-1"
+            </BFormInvalidFeedback>
+            <BFormInvalidFeedback
+                v-else-if="roleInvalid && inheritedRole"
+                :state="false"
+                force-show
             >
                 <Icon name="ph:info" :size="14" />
                 {{
@@ -126,17 +150,40 @@ watch(
                         role: t(`permissions.roles.${inheritedRole}`),
                     })
                 }}
-            </BFormText>
+            </BFormInvalidFeedback>
         </BFormGroup>
 
-        <BFormGroup
-            :label="t('permissions.form.expire')"
-            label-class="fw-medium"
+        <BButton
+            variant="link"
+            size="sm"
+            class="p-0 mb-2 text-decoration-none"
+            :aria-expanded="expireExpanded"
+            @click="expireExpanded = !expireExpanded"
         >
-            <BFormInput v-model="editExpire" type="date" />
-            <BFormText>
-                {{ t('permissions.form.expireHint') }}
-            </BFormText>
-        </BFormGroup>
+            <Icon
+                :name="expireExpanded ? 'ph:caret-down' : 'ph:caret-right'"
+                :size="14"
+                class="me-1"
+            />
+            {{ t('permissions.form.expireAdd') }}
+        </BButton>
+        <div
+            v-if="expireExpanded"
+            class="permission-expiration border rounded px-3 py-3"
+        >
+            <BFormGroup
+                :label="t('permissions.form.expire')"
+                label-class="fw-medium"
+            >
+                <BFormInput
+                    v-model="editExpire"
+                    type="date"
+                    :min="futureDateMin"
+                />
+                <BFormText>
+                    {{ t('permissions.form.expireHint') }}
+                </BFormText>
+            </BFormGroup>
+        </div>
     </BModal>
 </template>

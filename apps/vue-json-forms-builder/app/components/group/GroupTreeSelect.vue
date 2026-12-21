@@ -31,7 +31,7 @@ const orpc = useNuxtApp().$orpc;
 
 // ── Hierarchy data ────────────────────────────────────────────────────────
 
-const { data: hierarchy, pending } = useLazyAsyncData(
+const { data: hierarchy, pending } = useAsyncData(
     'group-hierarchy-tree',
     () => orpc.groups.hierarchy({})
 );

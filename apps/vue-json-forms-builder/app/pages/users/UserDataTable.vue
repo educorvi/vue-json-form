@@ -108,6 +108,7 @@ const fields = computed(() => [
                         <UserPreviewCell
                             :name="data.item.name"
                             :email="data.item.email"
+                            :user-id="data.item.id"
                         />
                     </template>
                     <template #cell(role)="data">

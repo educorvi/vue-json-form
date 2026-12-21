@@ -6,6 +6,7 @@
 import type { Visibility } from '@/utils/api-types';
 
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
+import { getErrorMessage } from '@/utils/errors';
 
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
 
@@ -95,8 +96,8 @@ async function onSaveGeneral() {
         savedMsg.value = true;
         notify(t('settings.saved'), 'success');
         refreshNuxtData(`group-${groupPath.value}`);
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         saveErrorMsg.value = msg;
         notify(msg, 'danger');
     } finally {
@@ -118,8 +119,8 @@ async function onDeleteConfirm() {
         showDeleteModal.value = false;
         notify(t('groups.delete.deleteSuccess'), 'success');
         router.push(Routes.GROUPS);
-    } catch (err: any) {
-        const msg = err?.message ?? String(err);
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err);
         deleteError.value = msg;
         notify(msg, 'danger');
     } finally {
@@ -166,7 +167,7 @@ function goDetail() {
                 v-if="isNotFound"
                 icon="ph:warning-circle"
                 :title="t('groups.notFound')"
-                :description="errorMessage"
+                :description="errorMessage ?? ''"
                 :action-route="Routes.GROUPS"
                 :action-label="t('groups.backToGroups')"
             />
@@ -174,7 +175,7 @@ function goDetail() {
                 v-else
                 icon="ph:bug"
                 :title="t('common.errorTitle')"
-                :description="errorMessage"
+                :description="errorMessage ?? ''"
                 :action-route="Routes.GROUPS"
                 :action-label="t('groups.backToGroups')"
             />

@@ -13,6 +13,7 @@ import {
     isRoleAssignable,
     getHighestInheritedRole,
 } from '@/composables/usePermission';
+import { tomorrowDateOnly } from '@/utils/date';
 import BootstrapSelect from '~/components/custom/BootstrapSelect.vue';
 
 const props = defineProps<{
@@ -53,7 +54,11 @@ const searching = ref(false);
 const selectedUser = ref<string | null>(null);
 const userFilterText = ref('');
 /** Cached info of the selected user — survives search filtering */
-const selectedUserInfo = ref<{ name: string; email: string } | null>(null);
+const selectedUserInfo = ref<{
+    id: string;
+    name: string;
+    email: string;
+} | null>(null);
 
 let userSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -108,7 +113,11 @@ watch(selectedUser, (userId) => {
     }
     const user = userOptions.value.find((u) => u.id === userId);
     if (user) {
-        selectedUserInfo.value = { name: user.name, email: user.email };
+        selectedUserInfo.value = {
+            id: user.id,
+            name: user.name,
+            email: user.email,
+        };
     }
     // Prefer the inherited role the server computed for the resource;
     // fall back to the client-side derivation from existing permissions.
@@ -123,6 +132,10 @@ watch(selectedUser, (userId) => {
 const ROLES = ['owner', 'editor', 'guest'] as const;
 const selectedRole = ref<ElementRole>('editor');
 const suggestedMinRole = ref<ElementRole | null>(null);
+const expireExpanded = ref(false);
+const submitAttempted = ref(false);
+
+const futureDateMin = tomorrowDateOnly();
 
 const roleOptions = computed(() => {
     return ROLES.map((role) => {
@@ -130,10 +143,21 @@ const roleOptions = computed(() => {
         return {
             value: role,
             label: t(`permissions.roles.${role}`),
+            description: t(`permissions.roles.${role}Description`),
             disabled: !assignable,
         };
     });
 });
+
+const roleInvalid = computed(
+    () =>
+        !!suggestedMinRole.value &&
+        !isRoleAssignable(selectedRole.value, suggestedMinRole.value)
+);
+
+const userInvalid = computed(
+    () => submitAttempted.value && !selectedUser.value
+);
 
 // ── Expiration date ───────────────────────────────────────────────────────
 
@@ -141,12 +165,12 @@ const expireDate = ref('');
 
 // ── Validation ────────────────────────────────────────────────────────────
 
-const canSubmit = computed(
-    () => selectedUser.value !== null && !!selectedRole.value
-);
-
-function handleSubmit() {
-    if (!canSubmit.value || !selectedUser.value) return;
+function handleSubmit(event?: { preventDefault: () => void }) {
+    submitAttempted.value = true;
+    if (!selectedUser.value || roleInvalid.value) {
+        event?.preventDefault();
+        return;
+    }
     emit('add', {
         role: selectedRole.value,
         user_id: selectedUser.value,
@@ -165,6 +189,8 @@ watch(
             userFilterText.value = '';
             selectedRole.value = 'editor';
             expireDate.value = '';
+            expireExpanded.value = false;
+            submitAttempted.value = false;
             suggestedMinRole.value = null;
             // Load the first page of users so the dropdown has content
             loadUsers();
@@ -177,20 +203,22 @@ watch(
     <BModal
         :model-value="modelValue"
         :title="t('permissions.addTitle')"
+        :ok-title="t('permissions.addButton')"
+        :ok-disabled="false"
+        :cancel-title="t('common.cancel')"
         @update:model-value="emit('update:modelValue', $event)"
         @ok="handleSubmit"
-        :ok-disabled="!canSubmit || searching"
-        :ok-title="t('permissions.addButton')"
-        :cancel-title="t('common.cancel')"
     >
         <!-- User search (async with BootstrapSelect) -->
         <BFormGroup
             :label="t('permissions.form.user')"
             label-class="fw-medium"
             class="mb-3"
+            :state="userInvalid ? false : null"
         >
             <BootstrapSelect
                 v-model="selectedUser"
+                v-model:filter-text="userFilterText"
                 :options="userOptions"
                 option-label="name"
                 option-value="id"
@@ -198,9 +226,9 @@ watch(
                 :empty-text="t('permissions.form.userNotFound')"
                 filter
                 filter-placeholder="Search users..."
-                v-model:filter-text="userFilterText"
                 :loading="searching"
                 show-clear
+                :invalid="userInvalid"
                 class="w-100"
             >
                 <template #value="{ value }">
@@ -211,6 +239,8 @@ watch(
                         <UserPreviewCell
                             :name="selectedUserInfo.name"
                             :email="selectedUserInfo.email"
+                            :user-id="selectedUserInfo.id"
+                            inherit-text-color
                         />
                     </div>
                     <span v-else class="text-body-tertiary">{{
@@ -218,10 +248,14 @@ watch(
                     }}</span>
                 </template>
                 <template #option="{ option }">
-                    <div class="d-flex align-items-center justify-content-between gap-2 w-100">
+                    <div
+                        class="d-flex align-items-center justify-content-between gap-2 w-100"
+                    >
                         <UserPreviewCell
                             :name="option.name"
                             :email="option.email"
+                            :user-id="option.id"
+                            inherit-text-color
                         />
                         <BBadge
                             v-if="option.inherited_role"
@@ -229,21 +263,22 @@ watch(
                             pill
                             class="text-nowrap"
                         >
-                            <Icon name="ph:arrow-bend-up-left" :size="12" class="me-1" />
-                            {{ t(`permissions.roles.${option.inherited_role}`) }}
+                            <Icon
+                                name="ph:arrow-bend-up-left"
+                                :size="12"
+                                class="me-1"
+                            />
+                            {{
+                                t(`permissions.roles.${option.inherited_role}`)
+                            }}
                         </BBadge>
                     </div>
                 </template>
             </BootstrapSelect>
 
-            <BFormText v-if="suggestedMinRole" class="text-warning">
-                <Icon name="ph:info" :size="14" class="me-1" />
-                {{
-                    t('permissions.form.inheritHint', {
-                        role: t(`permissions.roles.${suggestedMinRole}`),
-                    })
-                }}
-            </BFormText>
+            <BFormInvalidFeedback v-if="userInvalid" :state="false" force-show>
+                {{ t('permissions.form.userRequired') }}
+            </BFormInvalidFeedback>
         </BFormGroup>
 
         <!-- Role selection (BootstrapSelect) -->
@@ -251,37 +286,58 @@ watch(
             :label="t('permissions.form.role')"
             label-class="fw-medium"
             class="mb-3"
+            :state="roleInvalid ? false : null"
         >
-            <BootstrapSelect
+            <PermissionRoleSelect
                 v-model="selectedRole"
                 :options="roleOptions"
-                option-label="label"
-                option-value="value"
                 :placeholder="t('permissions.form.rolePlaceholder')"
+                allow-disabled-selection
+                :invalid="roleInvalid"
                 class="w-100"
             />
-            <BFormText
-                v-if="suggestedMinRole"
-                class="text-warning d-flex align-items-center gap-1"
-            >
+            <BFormInvalidFeedback v-if="roleInvalid" :state="false" force-show>
                 <Icon name="ph:info" :size="14" />
                 {{
                     t('permissions.form.inheritHint', {
                         role: t(`permissions.roles.${suggestedMinRole}`),
                     })
                 }}
-            </BFormText>
+            </BFormInvalidFeedback>
         </BFormGroup>
 
         <!-- Expiration date -->
-        <BFormGroup
-            :label="t('permissions.form.expire')"
-            label-class="fw-medium"
+        <BButton
+            variant="link"
+            size="sm"
+            class="p-0 mb-2 text-decoration-none"
+            :aria-expanded="expireExpanded"
+            @click="expireExpanded = !expireExpanded"
         >
-            <BFormInput v-model="expireDate" type="date" />
-            <BFormText>
-                {{ t('permissions.form.expireHint') }}
-            </BFormText>
-        </BFormGroup>
+            <Icon
+                :name="expireExpanded ? 'ph:caret-down' : 'ph:caret-right'"
+                :size="14"
+                class="me-1"
+            />
+            {{ t('permissions.form.expireAdd') }}
+        </BButton>
+        <div
+            v-if="expireExpanded"
+            class="permission-expiration border rounded px-3 py-3"
+        >
+            <BFormGroup
+                :label="t('permissions.form.expire')"
+                label-class="fw-medium"
+            >
+                <BFormInput
+                    v-model="expireDate"
+                    type="date"
+                    :min="futureDateMin"
+                />
+                <BFormText>
+                    {{ t('permissions.form.expireHint') }}
+                </BFormText>
+            </BFormGroup>
+        </div>
     </BModal>
 </template>

@@ -1,13 +1,18 @@
 <script setup lang="ts">
+import type { z } from 'zod';
+import type { zForm } from '~~/server/orpc/generated/zod.gen';
+
+type FormRow = z.infer<typeof zForm>;
+
 defineProps<{
-    forms: any[];
+    forms: FormRow[];
     pending: boolean;
 }>();
 
 const { t, locale } = useI18n();
 const router = useRouter();
 
-function navigateToForm(form: any) {
+function navigateToForm(form: FormRow) {
     router.push(Routes.formDetailPath(form));
 }
 </script>

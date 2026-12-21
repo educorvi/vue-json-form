@@ -45,12 +45,20 @@ test.describe('Permission owner safety', () => {
             .getByRole('row')
             .filter({ hasText: en.permissions.roles.owner })
             .filter({ hasText: 'Test User' });
-        await clickUntil(row.getByRole('button').last(), () =>
-            page
-                .getByText(en.permissions.onlyOwner.deleteTitle)
-                .isVisible()
-                .catch(() => false)
+        await clickUntil(
+            row.getByRole('button', {
+                name: en.permissions.columns.actions,
+            }),
+            () =>
+                page
+                    .getByText(en.permissions.leaveGroup)
+                    .isVisible()
+                    .catch(() => false)
         );
+        await page.getByText(en.permissions.leaveGroup).click();
+        await expect(
+            page.getByText(en.permissions.leaveGroup)
+        ).toBeVisible();
 
         // Then a typed-confirmation modal appears warning about the last owner
         await expect(
@@ -103,12 +111,20 @@ test.describe('Permission owner safety', () => {
             .getByRole('row')
             .filter({ hasText: en.permissions.roles.owner })
             .filter({ hasText: 'Test User' });
-        await clickUntil(row.getByRole('button').first(), () =>
-            page
-                .getByText(en.permissions.editTitle)
-                .isVisible()
-                .catch(() => false)
+        await clickUntil(
+            row.getByRole('button', {
+                name: en.permissions.columns.actions,
+            }),
+            () =>
+                page
+                    .getByText(en.permissions.editMember)
+                    .isVisible()
+                    .catch(() => false)
         );
+        await page.getByText(en.permissions.editMember).click();
+        await expect(
+            page.getByText(en.permissions.editTitle)
+        ).toBeVisible();
 
         // Then the modal explains that the role is locked
         await expect(
@@ -141,12 +157,20 @@ test.describe('Permission owner safety', () => {
             .getByRole('row')
             .filter({ hasText: en.permissions.roles.owner })
             .filter({ hasText: 'Test User' });
-        await clickUntil(row.getByRole('button').last(), () =>
-            page
-                .getByText(en.permissions.deleteConfirm)
-                .isVisible()
-                .catch(() => false)
+        await clickUntil(
+            row.getByRole('button', {
+                name: en.permissions.columns.actions,
+            }),
+            () =>
+                page
+                    .getByText(en.permissions.leaveGroup)
+                    .isVisible()
+                    .catch(() => false)
         );
+        await page.getByText(en.permissions.leaveGroup).click();
+        await expect(
+            page.getByText(en.permissions.leaveGroupConfirm)
+        ).toBeVisible();
 
         // Then the normal (non-typed) delete modal appears
         await expect(
@@ -156,9 +180,11 @@ test.describe('Permission owner safety', () => {
         // When they confirm the deletion (the edit page also has a Delete
         // button in its danger zone — scope to the dialog)
         const dialog = page.getByRole('dialog', {
-            name: en.permissions.deleteTitle,
+            name: en.permissions.leaveGroup,
         });
-        await dialog.getByRole('button', { name: en.common.delete }).click();
+        await dialog
+            .getByRole('button', { name: en.permissions.leaveGroup })
+            .click();
 
         // Then their owner row is gone
         await expect(
@@ -194,12 +220,20 @@ test.describe('Permission owner safety', () => {
             .getByRole('row')
             .filter({ hasText: en.permissions.roles.owner })
             .filter({ hasText: 'Test User' });
-        await clickUntil(row.getByRole('button').first(), () =>
-            page
-                .getByText(en.permissions.editTitle)
-                .isVisible()
-                .catch(() => false)
+        await clickUntil(
+            row.getByRole('button', {
+                name: en.permissions.columns.actions,
+            }),
+            () =>
+                page
+                    .getByText(en.permissions.editMember)
+                    .isVisible()
+                    .catch(() => false)
         );
+        await page.getByText(en.permissions.editMember).click();
+        await expect(
+            page.getByText(en.permissions.editTitle)
+        ).toBeVisible();
 
         // And choose the lower editor role (the role select inside the modal;
         // the toolbar also has a combobox, so scope to the dialog)

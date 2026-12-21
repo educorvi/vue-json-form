@@ -12,6 +12,7 @@ import type { z } from 'zod';
 import type { zListFormsQuery, zForm } from '~~/server/orpc/generated/zod.gen';
 import TimestampStats from '~/components/utils/TimestampStats.vue';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
+import { getErrorMessage } from '@/utils/errors';
 type FormsQuery = z.infer<typeof zListFormsQuery>;
 type OrderBy = NonNullable<FormsQuery['order_by']>;
 type FormRow = z.infer<typeof zForm>;
@@ -79,8 +80,8 @@ async function onDeleteConfirm(form: FormRow) {
         deleteTarget.value = null;
         notify(t('forms.delete.deleteSuccess'), 'success');
         refreshNuxtData('forms');
-    } catch (err: any) {
-        deleteError.value = err?.message ?? String(err);
+    } catch (err: unknown) {
+        deleteError.value = getErrorMessage(err);
         notify(deleteError.value ?? '', 'danger');
     } finally {
         deletePending.value = false;

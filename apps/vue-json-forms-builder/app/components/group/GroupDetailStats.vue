@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import IconTextDetail from '~/components/utils/IconTextDetail.vue';
-import z from 'zod';
-import type { zChildGroup } from '~~/server/orpc/generated/zod.gen';
+import type z from 'zod';
+import type { zGroup } from '~~/server/orpc/generated/zod.gen';
 
 /**
  * GroupStats — Shows inline statistics for a group
  * using icons only, with tooltips for the text labels.
  */
 
-type ChildGroup = z.infer<typeof zChildGroup>;
+type ChildGroup = z.infer<typeof zGroup>;
 
 function formatTimestamp(iso: string | undefined): string {
     if (!iso) return '';

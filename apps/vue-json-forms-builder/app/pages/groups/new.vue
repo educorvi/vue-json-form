@@ -6,6 +6,8 @@
  * Query param `?parent=<encoded-path>` pre-selects the parent.
  */
 import type { Visibility } from '@/utils/api-types';
+import { getErrorMessage } from '@/utils/errors';
+import VisibilitySelect from '~/components/custom/VisibilitySelect.vue';
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
 
 const { t } = useI18n();
@@ -29,7 +31,7 @@ const { data: parentGroup } = useAsyncData(
     {
         watch: [parentPath],
         immediate: true,
-        transform: (raw: any): any => {
+        transform: (raw) => {
             setBreadcrumb('groups', raw, t('groups.new.title'));
             return raw;
         },
@@ -41,6 +43,7 @@ const title = ref('');
 const slug = ref('');
 const description = ref('');
 const parentId = ref<number | null>(null);
+const parentSelectionChanged = ref(false);
 
 // ── Visibility ─────────────────────────────────────────────────────────────
 const visibility = ref<Visibility>('visible');
@@ -57,12 +60,17 @@ const effectiveVisibility = computed<Visibility>(
 watch(
     parentGroup,
     (g) => {
-        if (g && parentId.value === null) {
+        if (g && parentId.value === null && !parentSelectionChanged.value) {
             parentId.value = g.id;
         }
     },
     { immediate: true }
 );
+
+function onParentChange(value: number | null) {
+    parentSelectionChanged.value = true;
+    parentId.value = value;
+}
 
 // ── Slug auto-generation ───────────────────────────────────────────────────
 const slugEditedByUser = ref(false);
@@ -129,8 +137,8 @@ async function submit() {
     try {
         const created = await orpc.groups.create({
             query:
-                parentPath.value != null
-                    ? { parent: parentPath.value }
+                parentId.value != null
+                    ? { parent: String(parentId.value) }
                     : undefined,
             body: {
                 title: title.value.trim(),
@@ -145,9 +153,8 @@ async function submit() {
             created.name ?? ''
         );
         await router.push(Routes.groupsDetail(path));
-    } catch (err: any) {
-        const msg =
-            err?.message ?? err?.data?.message ?? t('groups.new.createError');
+    } catch (err: unknown) {
+        const msg = getErrorMessage(err, t('groups.new.createError'));
         errorMessage.value = msg;
         notify(msg, 'danger');
     } finally {
@@ -175,7 +182,6 @@ function cancel() {
                 <BForm
                     class="d-flex flex-column gap-3"
                     novalidate
-                    :validated="formTouched"
                     @submit.prevent="submit"
                 >
                     <!-- Title -->
@@ -206,6 +212,7 @@ function cancel() {
                         <GroupTreeSelect
                             v-model="parentId"
                             :current-group-id="parentGroup?.id ?? null"
+                            @update:model-value="onParentChange"
                         />
                         <BFormText>{{
                             t('groups.new.fields.parentHint')
@@ -260,21 +267,14 @@ function cancel() {
                         :label="t('visibility.label')"
                         label-class="fw-medium"
                     >
-                        <BFormSelect
+                        <VisibilitySelect
                             :model-value="effectiveVisibility"
                             :disabled="parentIsPrivate"
                             @update:model-value="
                                 visibility = String($event ?? 'visible') as
                                     Visibility
                             "
-                        >
-                            <option value="visible">
-                                {{ t('visibility.visible') }}
-                            </option>
-                            <option value="private">
-                                {{ t('visibility.private') }}
-                            </option>
-                        </BFormSelect>
+                        />
                         <BFormText
                             v-if="parentIsPrivate"
                             class="text-warning"
