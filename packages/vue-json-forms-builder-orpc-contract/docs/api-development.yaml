@@ -1751,6 +1751,12 @@ components:
           type: integer
           readOnly: true
           description: Number of users with a direct permission on this group
+        direct_role:
+          anyOf:
+            - $ref: '#/components/schemas/ElementRole'
+            - type: "null"
+          readOnly: true
+          description: Calling user's direct permission role on this group, or null.
 
     GroupPatch:
       allOf:
@@ -1785,6 +1791,12 @@ components:
                 - "null"
               readOnly: true
               description: ID of the parent group, or null if this is a root-level group
+            direct_role:
+              anyOf:
+                - $ref: '#/components/schemas/ElementRole'
+                - type: "null"
+              readOnly: true
+              description: Calling user's direct permission role on this form, or null.
             # permissions:
             #   type:
             #     - array
@@ -1904,6 +1916,12 @@ components:
             visibility:
               $ref: '#/components/schemas/Visibility'
               default: visible
+            direct_role:
+              anyOf:
+                - $ref: '#/components/schemas/ElementRole'
+                - type: "null"
+              readOnly: true
+              description: Calling user's direct permission role on this form, or null.
             parent_path:
               anyOf:
                 - $ref: '#/components/schemas/ParentPath'

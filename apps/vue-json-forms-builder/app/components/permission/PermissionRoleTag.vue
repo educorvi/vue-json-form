@@ -27,12 +27,15 @@ const roleIcon = computed(() => {
 </script>
 
 <template>
-    <span v-b-tooltip="roleDescription" style="cursor: help">
-        <span
-            class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis d-inline-flex align-items-center gap-1"
-        >
-            <Icon :name="roleIcon" :size="12" />
-            {{ roleLabel }}
-        </span>
-    </span>
+    <BTooltip :title="roleDescription" placement="top" lazy>
+        <template #target>
+            <span
+                class="badge rounded-pill bg-secondary-subtle text-secondary-emphasis d-inline-flex align-items-center gap-1 flex-shrink-0"
+                style="cursor: help"
+            >
+                <Icon :name="roleIcon" :size="12" />
+                {{ roleLabel }}
+            </span>
+        </template>
+    </BTooltip>
 </template>

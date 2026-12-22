@@ -7,12 +7,15 @@ defineProps<{
 </script>
 
 <template>
-    <span
-        class="d-inline-flex align-items-center gap-1"
-        v-b-tooltip="title"
-        :aria-label="title"
-    >
-        <Icon :name="icon" :size="14" aria-hidden="true" />
-        {{ text }}
-    </span>
+    <BTooltip :title="title" placement="top" lazy>
+        <template #target>
+            <span
+                class="d-inline-flex align-items-center gap-1"
+                :aria-label="title"
+            >
+                <Icon :name="icon" :size="14" aria-hidden="true" />
+                {{ text }}
+            </span>
+        </template>
+    </BTooltip>
 </template>

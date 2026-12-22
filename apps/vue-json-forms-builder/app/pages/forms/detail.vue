@@ -159,19 +159,30 @@ async function onDefinitionChange(definition: object) {
         body-full-width
     >
         <template #actions>
-            <BButton
-                v-b-tooltip="
+            <BTooltip
+                :title="
                     builderExpanded ? t('common.collapse') : t('common.expand')
                 "
-                variant="outline-secondary"
-                size="sm"
-                @click="builderExpanded = !builderExpanded"
+                placement="top"
+                lazy
             >
-                <Icon
-                    :name="builderExpanded ? 'ph:arrows-in' : 'ph:arrows-out'"
-                    :size="14"
-                />
-            </BButton>
+                <template #target>
+                    <BButton
+                        variant="outline-secondary"
+                        size="sm"
+                        @click="builderExpanded = !builderExpanded"
+                    >
+                        <Icon
+                            :name="
+                                builderExpanded
+                                    ? 'ph:arrows-in'
+                                    : 'ph:arrows-out'
+                            "
+                            :size="14"
+                        />
+                    </BButton>
+                </template>
+            </BTooltip>
             <BButton variant="outline-secondary" size="sm" @click="goVersions">
                 <Icon
                     name="ph:clock-counter-clockwise"

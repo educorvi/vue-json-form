@@ -84,7 +84,8 @@ export const groupTreeProcedures = {
                         filter_parent_group: String(parentId),
                     },
                     parentId,
-                    accessibleIds
+                    accessibleIds,
+                    user.id
                 ),
                 formService.list(
                     {
@@ -94,7 +95,9 @@ export const groupTreeProcedures = {
                         search: q.search ?? '',
                     },
                     orderBy,
-                    parentId
+                    parentId,
+                    undefined,
+                    user.id
                 ),
             ]);
 

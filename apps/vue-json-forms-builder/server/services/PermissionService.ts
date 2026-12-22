@@ -1036,6 +1036,33 @@ export class PermissionService {
     }
 
     /**
+     * Direct roles of one user on a batch of groups or forms.
+     * Expired direct permissions are excluded.
+     */
+    async getDirectRolesForResources(
+        userId: string,
+        scopeKey: 'group' | 'form',
+        resourceIds: number[]
+    ): Promise<Map<number, Role>> {
+        if (resourceIds.length === 0) return new Map();
+        const resourceColumn =
+            scopeKey === 'group' ? 'group_id' : 'form_id';
+        const rows = await this.dataSource.query(
+            `SELECT ${resourceColumn} AS resource_id, role::text
+             FROM permissions
+             WHERE user_id = $1
+               AND ${resourceColumn} = ANY($2)
+               AND (expire IS NULL OR expire > CURRENT_TIMESTAMP)`,
+            [userId, resourceIds]
+        );
+        const roles = new Map<number, Role>();
+        for (const row of rows as { resource_id: number; role: Role }[]) {
+            roles.set(Number(row.resource_id), row.role);
+        }
+        return roles;
+    }
+
+    /**
      * Highest inherited role per user from the ancestor chain — public
      * version used by the user search endpoint (pages of users at once).
      */

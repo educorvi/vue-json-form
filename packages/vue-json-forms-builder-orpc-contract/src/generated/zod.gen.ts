@@ -128,7 +128,8 @@ export const zGroupShared = z.object({
     name: z.string().max(255).optional(),
     title: z.string().max(255).optional(),
     visibility: zVisibility.optional(),
-    member_count: z.int().readonly()
+    member_count: z.int().readonly(),
+    direct_role: zElementRole.nullish()
 });
 
 export const zGroupPatch = zGroupShared.and(z.object({
@@ -136,7 +137,8 @@ export const zGroupPatch = zGroupShared.and(z.object({
     group_count: z.int().gte(0).readonly(),
     form_count: z.int().gte(0).readonly(),
     parent_path: zParentPath.nullable(),
-    parent_id: z.int().readonly().nullable()
+    parent_id: z.int().readonly().nullable(),
+    direct_role: zElementRole.nullish()
 })).and(zResourceModification).readonly();
 
 export const zGroupRef = zGroupShared;
@@ -159,6 +161,7 @@ export const zFormPatch = z.object({
     name: z.string().max(255).optional(),
     description: z.string().nullish(),
     visibility: zVisibility.optional().default('visible'),
+    direct_role: zElementRole.nullish(),
     parent_path: zParentPath.nullable(),
     parent_id: z.int().readonly().nullable()
 }).and(zResourceModification).readonly();

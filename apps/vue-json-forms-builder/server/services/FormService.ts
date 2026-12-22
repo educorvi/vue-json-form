@@ -21,6 +21,7 @@ import type { PaginationParams } from '~~/server/orpc/api-helpers';
 import { zForm, zParentPath } from '../orpc/generated/zod.gen';
 import z from 'zod';
 import { mapDbFormToApiForm } from '../orpc/mapping/form';
+import { PermissionService } from './PermissionService';
 import {
     artifactsToYjsState,
     yjsStateToArtifacts,
@@ -50,7 +51,8 @@ export class FormService {
         params: PaginationParams,
         orderByCol: keyof Form,
         groupId?: number | null,
-        accessibleFormIds?: Set<number>
+        accessibleFormIds?: Set<number>,
+        userId?: string
     ) {
         const { page, pageSize, sortOrder, search } = params;
 
@@ -79,9 +81,24 @@ export class FormService {
 
         // Batch-resolve parent paths
         const paths = await this._batchParentPaths(rows);
+        const directRoles = userId
+            ? await new PermissionService(
+                  this.dataSource
+              ).getDirectRolesForResources(
+                  userId,
+                  'form',
+                  rows.map((row) => row.id)
+              )
+            : new Map();
 
         return paginatedResponse(
-            rows.map((f) => mapDbFormToApiForm(f, paths.get(f.id) ?? null)),
+            rows.map((f) =>
+                mapDbFormToApiForm(
+                    f,
+                    paths.get(f.id) ?? null,
+                    directRoles.get(f.id) ?? null
+                )
+            ),
             total,
             page,
             pageSize

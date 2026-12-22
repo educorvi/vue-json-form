@@ -28,6 +28,7 @@ import {
     mapVisibilityToDb,
     type ApiVisibility,
 } from '../orpc/mapping/shared';
+import { PermissionService } from './PermissionService';
 
 export type ApiGroup = z.infer<typeof zGroup>;
 type ApiListGroupQuery = z.infer<typeof zListGroupsQuery>;
@@ -61,7 +62,8 @@ export class GroupService {
     async list(
         query: ApiListGroupQuery,
         parentId: number,
-        accessibleGroupIds?: Set<number>
+        accessibleGroupIds?: Set<number>,
+        userId?: string
         // creatableGroupIds?: Set<number>
     ): Promise<ApiListGroup> {
         const { page, page_size, sort_order, order_by, search } = query;
@@ -98,6 +100,15 @@ export class GroupService {
         });
 
         const stats = await this._batchStats(entities.map((g) => g.id));
+        const directRoles = userId
+            ? await new PermissionService(
+                  this.dataSource
+              ).getDirectRolesForResources(
+                  userId,
+                  'group',
+                  entities.map((g) => g.id)
+              )
+            : new Map();
         const data = await Promise.all(
             entities.map(async (g) => {
                 const parentPath = await this._getParentPath(g);
@@ -105,7 +116,8 @@ export class GroupService {
                 return toApiGroup(
                     g,
                     stats[g.id] ?? ZERO_STATS,
-                    parentPath
+                    parentPath,
+                    directRoles.get(g.id) ?? null
                     // canCreate
                 );
             })

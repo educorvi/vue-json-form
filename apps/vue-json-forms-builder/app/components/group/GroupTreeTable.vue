@@ -148,6 +148,16 @@ function hasChildren(item: ChildItem): boolean {
 function itemLink(item: ChildItem): string {
     return Routes.childItemPath(item);
 }
+
+function visibilityIcon(item: ChildItem): string {
+    return item.visibility === 'private' ? 'ph:lock' : 'ph:globe';
+}
+
+function visibilityLabel(item: ChildItem): string {
+    return item.visibility === 'private'
+        ? t('visibility.private')
+        : t('visibility.visible');
+}
 </script>
 
 <template>
@@ -189,13 +199,36 @@ function itemLink(item: ChildItem): string {
                 </BButton>
                 <span v-else class="flex-shrink-0" style="width: 18px" />
 
+                <Icon name="ph:folder" :size="18" class="flex-shrink-0" />
+
                 <!-- Title -->
                 <div class="flex-grow-1 min-w-0">
-                    <div class="d-flex align-items-center gap-2">
-                        <Icon name="ph:folder" class="flex-shrink-0" />
+                    <div class="d-flex align-items-center gap-1 min-w-0">
                         <span class="fw-medium text-body text-truncate">
                             {{ item.title || item.name }}
                         </span>
+                        <span
+                            class="text-secondary d-inline-flex flex-shrink-0"
+                        >
+                            <BTooltip
+                                :title="visibilityLabel(item)"
+                                placement="top"
+                                lazy
+                            >
+                                <template #target>
+                                    <span class="d-inline-flex text-secondary">
+                                        <Icon
+                                            :name="visibilityIcon(item)"
+                                            :size="13"
+                                        />
+                                    </span>
+                                </template>
+                            </BTooltip>
+                        </span>
+                        <PermissionRoleTag
+                            v-if="item.direct_role"
+                            :role="item.direct_role"
+                        />
                     </div>
                     <div
                         v-if="item.description"
@@ -207,7 +240,7 @@ function itemLink(item: ChildItem): string {
 
                 <!-- Right side: stats + timestamp + actions -->
                 <div
-                    class="d-flex align-items-center gap-2 flex-shrink-0"
+                    class="d-flex align-items-center gap-0 flex-shrink-0"
                     @click.stop
                 >
                     <div class="d-flex flex-column align-items-end gap-0">
@@ -242,23 +275,47 @@ function itemLink(item: ChildItem): string {
             <!-- ── Form row ───────────────────────────────────────────── -->
             <div
                 v-else
-                class="d-flex align-items-center gap-2 py-2 px-2 border-bottom tree-row"
+                class="d-flex align-items-center gap-1 py-2 px-2 border-bottom tree-row"
                 :style="{
                     paddingLeft: depth * INDENT_PX + 12 + 'px',
                     cursor: 'pointer',
                 }"
                 @click="emit('navigate', item)"
             >
+                <Icon
+                    name="ph:file-text"
+                    :size="18"
+                    class="flex-shrink-0 text-secondary"
+                />
+
                 <!-- Title -->
                 <div class="flex-grow-1 min-w-0">
-                    <div class="d-flex align-items-center gap-2">
-                        <Icon
-                            name="ph:file-text"
-                            class="flex-shrink-0 text-secondary"
-                        />
+                    <div class="d-flex align-items-center gap-1 min-w-0">
                         <span class="fw-medium text-body text-truncate">
                             {{ item.title }}
                         </span>
+                        <span
+                            class="text-secondary d-inline-flex flex-shrink-0"
+                        >
+                            <BTooltip
+                                :title="visibilityLabel(item)"
+                                placement="top"
+                                lazy
+                            >
+                                <template #target>
+                                    <span class="d-inline-flex text-secondary">
+                                        <Icon
+                                            :name="visibilityIcon(item)"
+                                            :size="13"
+                                        />
+                                    </span>
+                                </template>
+                            </BTooltip>
+                        </span>
+                        <PermissionRoleTag
+                            v-if="item.direct_role"
+                            :role="item.direct_role"
+                        />
                     </div>
                     <div
                         v-if="item.description"
@@ -365,6 +422,8 @@ function itemLink(item: ChildItem): string {
                         />
                     </div>
                 </template>
+
+
             </div>
         </div>
     </div>

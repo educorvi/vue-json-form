@@ -126,15 +126,22 @@ function useCurrentFolder() {
 
             <!-- Use current folder button -->
             <BCol v-if="currentGroupId != null" sm="auto">
-                <BButton
-                    v-b-tooltip="t('groups.treeSelect.useCurrentFolder')"
-                    variant="outline-secondary"
-                    @click="useCurrentFolder"
+                <BTooltip
+                    :title="t('groups.treeSelect.useCurrentFolder')"
+                    placement="top"
+                    lazy
                 >
-                    <span class="d-inline-flex align-items-center gap-1">
-                        <Icon name="ph:map-pin" />
-                    </span>
-                </BButton>
+                    <template #target>
+                        <BButton
+                            variant="outline-secondary"
+                            @click="useCurrentFolder"
+                        >
+                            <span class="d-inline-flex align-items-center gap-1">
+                                <Icon name="ph:map-pin" />
+                            </span>
+                        </BButton>
+                    </template>
+                </BTooltip>
             </BCol>
         </BRow>
 

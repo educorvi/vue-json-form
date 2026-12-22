@@ -175,44 +175,53 @@ function editCurrent() {
         icon="ph:folder"
     >
         <template v-if="group" #actions>
-            <BButton
-                v-b-tooltip="needEditorHint"
-                variant="outline-secondary"
-                size="sm"
-                :disabled="!access.canUpdate.value"
-                data-testid="group-edit-button"
-                class="me-2"
-                @click="editCurrent"
-            >
-                <Icon name="ph:pencil" :size="14" class="me-1" />{{
-                    t('common.edit')
-                }}
-            </BButton>
-            <BButton
-                variant="outline-primary"
-                v-b-tooltip="needOwnerHint"
-                size="sm"
-                :to="Routes.formsNew(groupPath)"
-                class="me-2"
-                :disabled="!access.canCreateChild.value"
-                data-testid="group-create-form-button"
-            >
-                <Icon name="ph:file-plus" :size="14" class="me-1" />{{
-                    t('forms.new.title')
-                }}
-            </BButton>
-            <BButton
-                v-b-tooltip="needOwnerHint"
-                variant="primary"
-                size="sm"
-                :to="Routes.groupsNew(groupPath)"
-                :disabled="!access.canCreateChild.value"
-                data-testid="group-create-group-button"
-            >
-                <Icon name="ph:plus" :size="14" class="me-1" />{{
-                    t('groups.new.addSubGroup')
-                }}
-            </BButton>
+            <BTooltip :title="needEditorHint" placement="top" lazy>
+                <template #target>
+                    <BButton
+                        variant="outline-secondary"
+                        size="sm"
+                        :disabled="!access.canUpdate.value"
+                        data-testid="group-edit-button"
+                        class="me-2"
+                        @click="editCurrent"
+                    >
+                        <Icon name="ph:pencil" :size="14" class="me-1" />{{
+                            t('common.edit')
+                        }}
+                    </BButton>
+                </template>
+            </BTooltip>
+            <BTooltip :title="needOwnerHint" placement="top" lazy>
+                <template #target>
+                    <BButton
+                        variant="outline-primary"
+                        size="sm"
+                        :to="Routes.formsNew(groupPath)"
+                        class="me-2"
+                        :disabled="!access.canCreateChild.value"
+                        data-testid="group-create-form-button"
+                    >
+                        <Icon name="ph:file-plus" :size="14" class="me-1" />{{
+                            t('forms.new.title')
+                        }}
+                    </BButton>
+                </template>
+            </BTooltip>
+            <BTooltip :title="needOwnerHint" placement="top" lazy>
+                <template #target>
+                    <BButton
+                        variant="primary"
+                        size="sm"
+                        :to="Routes.groupsNew(groupPath)"
+                        :disabled="!access.canCreateChild.value"
+                        data-testid="group-create-group-button"
+                    >
+                        <Icon name="ph:plus" :size="14" class="me-1" />{{
+                            t('groups.new.addSubGroup')
+                        }}
+                    </BButton>
+                </template>
+            </BTooltip>
         </template>
 
         <template v-if="hasError">

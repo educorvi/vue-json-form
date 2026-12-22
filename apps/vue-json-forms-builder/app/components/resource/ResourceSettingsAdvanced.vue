@@ -48,27 +48,34 @@ const showLeaveModal = ref(false);
                     }}
                 </p>
             </div>
-            <BButton
-                v-b-tooltip="
+            <BTooltip
+                :title="
                     leaveDisabled
                         ? $t('permissions.leaveOwnerDisabledHint')
                         : ''
                 "
-                variant="outline-danger"
-                size="sm"
-                class="text-nowrap flex-shrink-0"
-                :disabled="leaveDisabled"
-                @click="showLeaveModal = true"
+                placement="top"
+                lazy
             >
-                <Icon name="ph:sign-out" :size="16" class="me-1" />
-                {{
-                    $t(
-                        resourceType === 'groups'
-                            ? 'permissions.leaveGroup'
-                            : 'permissions.leaveForm'
-                    )
-                }}
-            </BButton>
+                <template #target>
+                    <BButton
+                        variant="outline-danger"
+                        size="sm"
+                        class="text-nowrap flex-shrink-0"
+                        :disabled="leaveDisabled"
+                        @click="showLeaveModal = true"
+                    >
+                        <Icon name="ph:sign-out" :size="16" class="me-1" />
+                        {{
+                            $t(
+                                resourceType === 'groups'
+                                    ? 'permissions.leaveGroup'
+                                    : 'permissions.leaveForm'
+                            )
+                        }}
+                    </BButton>
+                </template>
+            </BTooltip>
         </div>
 
         <BModal

@@ -68,7 +68,8 @@ export const formCrudProcedures = {
                 },
                 orderBy,
                 parentId,
-                accessibleFormIds ?? undefined
+                accessibleFormIds ?? undefined,
+                user.id
             );
         }),
 

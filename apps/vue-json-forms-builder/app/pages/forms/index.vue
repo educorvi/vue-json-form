@@ -105,6 +105,16 @@ function formLink(form: FormRow): string {
     return path ? Routes.formsDetail(path) : '';
 }
 
+function visibilityIcon(form: FormRow): string {
+    return form.visibility === 'private' ? 'ph:lock' : 'ph:globe';
+}
+
+function visibilityLabel(form: FormRow): string {
+    return form.visibility === 'private'
+        ? t('visibility.private')
+        : t('visibility.visible');
+}
+
 // ── Description ───────────────────────────────────────────────────────────
 const pageDescription = computed(() => {
     if (data.value?.total_count != null) {
@@ -148,9 +158,6 @@ const pageDescription = computed(() => {
         />
 
         <ListDataContainer
-            :items="data?.data ?? []"
-            :pending="pending"
-            :error="error ?? null"
             v-slot="{
                 items: stableItems,
                 showSkeleton,
@@ -158,6 +165,9 @@ const pageDescription = computed(() => {
                 hasError,
                 errorMessage,
             }"
+            :items="data?.data ?? []"
+            :pending="pending"
+            :error="error ?? null"
         >
             <BAlert
                 v-if="hasError"
@@ -206,13 +216,21 @@ const pageDescription = computed(() => {
                         <div
                             v-for="form in stableItems"
                             :key="form.id"
-                            class="d-flex align-items-center gap-2 py-2 px-3 border-bottom form-row"
+                            class="d-flex align-items-center gap-1 py-2 px-3 border-bottom form-row"
                             style="cursor: pointer"
                             @click="onNavigate(form)"
                         >
+                            <Icon
+                                name="ph:file-text"
+                                :size="18"
+                                class="flex-shrink-0 text-secondary"
+                            />
+
                             <!-- Path breadcrumb + title -->
                             <div class="flex-grow-1 min-w-0">
-                                <div class="d-flex align-items-center gap-0">
+                                <div
+                                    class="d-flex align-items-center gap-1 min-w-0"
+                                >
                                     <BreadcrumbInline
                                         v-if="form.parent_path?.length"
                                         :parent-path="form.parent_path"
@@ -225,6 +243,32 @@ const pageDescription = computed(() => {
                                     <span class="fw-bold text-body">
                                         {{ form.title }}
                                     </span>
+                                    <span
+                                        class="text-secondary d-inline-flex flex-shrink-0"
+                                    >
+                                        <BTooltip
+                                            :title="visibilityLabel(form)"
+                                            placement="top"
+                                            lazy
+                                        >
+                                            <template #target>
+                                                <span
+                                                    class="d-inline-flex text-secondary"
+                                                >
+                                                    <Icon
+                                                        :name="
+                                                            visibilityIcon(form)
+                                                        "
+                                                        :size="13"
+                                                    />
+                                                </span>
+                                            </template>
+                                        </BTooltip>
+                                    </span>
+                                    <PermissionRoleTag
+                                        v-if="form.direct_role"
+                                        :role="form.direct_role"
+                                    />
                                 </div>
                                 <div
                                     v-if="form.description"
@@ -236,7 +280,7 @@ const pageDescription = computed(() => {
 
                             <!-- Timestamp + actions (right side) -->
                             <div
-                                class="d-flex align-items-center gap-2 flex-shrink-0"
+                                class="d-flex align-items-center gap-0 flex-shrink-0"
                                 @click.stop
                             >
                                 <TimestampStats

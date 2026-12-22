@@ -6,17 +6,20 @@ import type {
     ApiGroupHierarchyNode,
 } from '~~/server/services/GroupService';
 import { mapVisibilityToApi, toAuditRef } from './shared';
+import type { Role } from '~~/server/lib/permissions/roles';
 
 export function toApiGroup(
     g: Group,
     stats: GroupStats,
-    parentPath: ApiParentPath | null = null
+    parentPath: ApiParentPath | null = null,
+    directRole: Role | null = null
 ): ApiGroup {
     return {
         id: g.id,
         name: g.name,
         title: g.title,
         visibility: mapVisibilityToApi(g.visibility),
+        direct_role: directRole,
         description: g.description ?? null,
         parent_id: g.parent_id ?? null,
         parent_path: parentPath,

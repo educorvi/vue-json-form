@@ -49,7 +49,12 @@ export const groupCrudProcedures = {
                       user.id,
                       ResourceViewPermission
                   );
-            return service.list(q, parentId, accessibleIds ?? undefined);
+            return service.list(
+                q,
+                parentId,
+                accessibleIds ?? undefined,
+                user.id
+            );
         }),
 
     get: os.groups.get
