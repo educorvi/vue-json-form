@@ -350,6 +350,19 @@
         "leaveGroupConfirm": "Are you sure you want to leave this group?",
         "leaveForm": "Leave Form",
         "leaveFormConfirm": "Are you sure you want to leave this form?",
+        "leaveGroupSuccess": "You left the group.",
+        "leaveFormSuccess": "You left the form.",
+        "leaveOwnerDisabledHint": "Each resource needs at least one permanent direct owner. No other permanent owner is defined, so you cannot leave.",
+        "resource": {
+            "group": "group",
+            "form": "form"
+        },
+        "delete": {
+            "afterLeaveInherited": "After leaving, you will retain inherited {role} access to this {resource}.",
+            "afterLeaveNoAccess": "After leaving, you will no longer have access to this {resource}.",
+            "afterRemoveInherited": "After removing this permission, {name} will retain inherited {role} access to this {resource}.",
+            "afterRemoveNoAccess": "After removing this permission, {name} will no longer have access to this {resource}."
+        },
         "columns": {
             "user": "User",
             "role": "Role",
@@ -414,11 +427,11 @@
     },
     "visibility": {
         "label": "Visibility",
-        "visible": "Public",
+        "visible": "Internal",
         "private": "Private",
-        "visibleDescription": "Anyone can see this item.",
+        "visibleDescription": "Any signed-in user can see this item.",
         "privateDescription": "Only users with explicit access can see this item.",
-        "parentPrivate": "The parent group is private, so this item is private too and cannot be made public."
+        "parentPrivate": "The parent group is private, so this item is private too and cannot be made internal."
     },
     "apiKeys": {
         "title": "API Keys",
@@ -441,7 +454,8 @@
                 "description": "Description",
                 "descriptionPlaceholder": "Optional — describe the purpose of this key.",
                 "expires": "Expiration Date",
-                "expiresHint": "Optional — leave empty for no expiration."
+                "expiresHint": "Optional — leave empty for no expiration.",
+                "expiresFuture": "Expiration date must be in the future."
             },
             "tokenTitle": "Your API Key",
             "tokenWarning": "This token is only shown once. Copy it now and store it somewhere safe — it cannot be retrieved later.",

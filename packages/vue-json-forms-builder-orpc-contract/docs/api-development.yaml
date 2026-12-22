@@ -97,7 +97,11 @@ paths:
     get:
       tags: [Users]
       summary: List users
-      description: Returns a paginated, searchable and filterable list of users.
+      description: |
+        Global paginated user search. Only instance administrators are allowed
+        to use this endpoint. Resource-specific user search and inherited-role
+        lookups are provided under `/groups/{id}/users` and
+        `/forms/{id}/users`.
       operationId: listUsers
       parameters:
         - $ref: '#/components/parameters/Page'
@@ -111,23 +115,6 @@ paths:
             type: string
             enum: [id, name, email, created, last_activity, role]
             default: last_activity
-        - name: resource_type
-          in: query
-          description: |
-            When set together with `resource_id`, the search is scoped to a
-            resource: users that already hold a direct permission on the
-            resource are excluded, and each result carries its highest
-            `inherited_role` from the parent group chain.
-          schema:
-            type: string
-            enum: [group, form]
-        - name: resource_id
-          in: query
-          description: |
-            Numeric ID or URL path of the resource to scope the user search
-            to (see `resource_type`).
-          schema:
-            type: string
         # - name: filter_role
         #   in: query
         #   description: Filter by global role
@@ -147,7 +134,7 @@ paths:
                       data:
                         type: array
                         items:
-                          $ref: '#/components/schemas/User'
+                           $ref: '#/components/schemas/User'
 
   /users/me:
     get:
@@ -376,6 +363,75 @@ paths:
                         type: array
                         items:
                           $ref: '#/components/schemas/GroupElement'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /groups/{id}/users/search:
+    parameters:
+      - $ref: '#/components/parameters/GroupIdOrPath'
+    get:
+      tags: [Groups]
+      summary: Search users available to add to a group
+      description: |
+        Searches users for permission assignment to a group. Only editors and
+        owners with permission-management access may use this endpoint. Users
+        who already have direct permissions on the group are excluded.
+      operationId: searchGroupUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: true
+          description: Name or email search. At least 2 characters are required.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 200
+      responses:
+        '200':
+          description: Paginated matching users
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedMeta'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ResourceSearchUser'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /groups/{id}/users/{userId}/inherited-role:
+    parameters:
+      - $ref: '#/components/parameters/GroupIdOrPath'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Groups]
+      summary: Get a user's inherited role on a group
+      description: |
+        Returns the exact user's highest non-expired inherited role on the
+        group. The caller must be able to read the group.
+      operationId: getGroupUserInheritedRole
+      responses:
+        '200':
+          description: The inherited role, or null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InheritedRoleResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
 
@@ -921,6 +977,75 @@ paths:
   #       '422':
   #         $ref: '#/components/responses/UnprocessableEntity'
 
+  /forms/{id}/users/search:
+    parameters:
+      - $ref: '#/components/parameters/FormIdOrPath'
+    get:
+      tags: [Forms]
+      summary: Search users available to add to a form
+      description: |
+        Searches users for permission assignment to a form. Only editors and
+        owners with permission-management access may use this endpoint. Users
+        who already have direct permissions on the form are excluded.
+      operationId: searchFormUsers
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: search
+          in: query
+          required: true
+          description: Name or email search. At least 2 characters are required.
+          schema:
+            type: string
+            minLength: 2
+            maxLength: 200
+      responses:
+        '200':
+          description: Paginated matching users
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/PaginatedMeta'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/ResourceSearchUser'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /forms/{id}/users/{userId}/inherited-role:
+    parameters:
+      - $ref: '#/components/parameters/FormIdOrPath'
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [Forms]
+      summary: Get a user's inherited role on a form
+      description: |
+        Returns the exact user's highest non-expired inherited role on the
+        form. The caller must be able to read the form.
+      operationId: getFormUserInheritedRole
+      responses:
+        '200':
+          description: The inherited role, or null
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InheritedRoleResponse'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
   /forms/{id}/permissions:
     parameters:
       - $ref: '#/components/parameters/FormIdOrPath'
@@ -1312,6 +1437,13 @@ components:
           schema:
             $ref: '#/components/schemas/ErrorResponse'
 
+    Forbidden:
+      description: The authenticated user is not allowed to perform this action
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
     Conflict:
       description: A conflicting resource already exists
       content:
@@ -1484,6 +1616,17 @@ components:
 
     # ── User ────────────────────────────────────────────────────────────────
 
+    InheritedRoleResponse:
+      type: object
+      required: [inherited_role]
+      properties:
+        inherited_role:
+          anyOf:
+            - $ref: '#/components/schemas/ElementRole'
+            - type: "null"
+          readOnly: true
+          description: Highest non-expired inherited role, or null.
+
     # Lightweight user reference embedded inside permission responses
     UserShared:
       type: object
@@ -1534,22 +1677,23 @@ components:
               type: string
               readOnly: true
               description: Last name as synced from the identity provider (Keycloak).
-            # last_activity:
-            #   type: string
-            #   format: date-time
-            #   readOnly: true
-            #   description: Timestamp of the user's most recent API activity
+        - $ref: '#/components/schemas/Timestamps'
+
+    ResourceSearchUser:
+      description: |
+        User returned by a group or form permission-assignment search.
+        Includes the highest non-expired role the user inherits from the
+        resource's parent chain.
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          required: [inherited_role]
+          properties:
             inherited_role:
               anyOf:
                 - $ref: '#/components/schemas/ElementRole'
                 - type: "null"
               readOnly: true
-              description: |
-                Only present when the user list is scoped to a resource
-                (`resource_type` + `resource_id`): the highest non-expired
-                role the user inherits from the resource's parent group
-                chain, or null. Used to gate which roles may be assigned.
-        - $ref: '#/components/schemas/Timestamps'
 
     UserRef:
       description: Lightweight user reference for entities referencing responsible users
@@ -1951,7 +2095,7 @@ components:
               type: string
               format: date
               nullable: true
-              description: Optional expiry date after which the key becomes invalid
+              description: Optional expiry date after which the key becomes invalid. If set, it must be in the future.
         - $ref: '#/components/schemas/Timestamps'
 
     ApiKeyCreate:
@@ -1971,7 +2115,7 @@ components:
           type: string
           format: date
           nullable: true
-          description: Optional expiry date after which the key becomes invalid
+          description: Optional expiry date after which the key becomes invalid. If set, it must be in the future.
 
     ApiKeyCreated:
       allOf:

@@ -37,6 +37,7 @@ const { t, locale } = useI18n();
 
 const fields = computed(() => [
     { key: 'name', label: t('apiKeys.columns.name') },
+    { key: 'identifier', label: t('apiKeys.columns.identifier') },
     { key: 'expires', label: t('apiKeys.columns.expires') },
     { key: 'activity', label: t('apiKeys.columns.activity') },
     {
@@ -96,13 +97,14 @@ function rowAttrs(_item: ApiKeyRow | null, type: string) {
             <BCardBody class="p-0">
                 <BPlaceholderTable
                     v-if="showSkeleton"
-                    :columns="4"
+                    :columns="5"
                     :rows="3"
                     animation="glow"
                 >
                     <template #thead>
                         <BTr>
                             <BTh>{{ t('apiKeys.columns.name') }}</BTh>
+                            <BTh>{{ t('apiKeys.columns.identifier') }}</BTh>
                             <BTh>{{ t('apiKeys.columns.expires') }}</BTh>
                             <BTh>{{ t('apiKeys.columns.activity') }}</BTh>
                             <BTh>{{ t('apiKeys.columns.actions') }}</BTh>
@@ -140,13 +142,6 @@ function rowAttrs(_item: ApiKeyRow | null, type: string) {
                             <span class="fw-bold text-body">
                                 {{ data.item.name }}
                             </span>
-                            <span
-                                v-if="data.item.identifier"
-                                class="font-monospace small text-secondary"
-                                :title="t('apiKeys.columns.identifier')"
-                            >
-                                {{ data.item.identifier }}
-                            </span>
                         </div>
                         <div
                             v-if="data.item.description"
@@ -154,6 +149,16 @@ function rowAttrs(_item: ApiKeyRow | null, type: string) {
                         >
                             {{ data.item.description }}
                         </div>
+                    </template>
+
+                    <template #cell(identifier)="data">
+                        <code
+                            v-if="data.item.identifier"
+                            class="small text-secondary"
+                        >
+                            {{ data.item.identifier }}
+                        </code>
+                        <span v-else class="text-secondary">-</span>
                     </template>
 
                     <template #cell(expires)="data">

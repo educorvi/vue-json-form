@@ -1,24 +1,21 @@
-<!--
-    GroupSettingsGeneral – General section for the group edit page.
--->
 <script setup lang="ts">
 import type { Visibility } from '@/utils/api-types';
 import { zVisibility } from '~~/server/orpc/generated/zod.gen';
 import VisibilitySelect from '~/components/custom/VisibilitySelect.vue';
 
-defineProps<{
+const props = defineProps<{
+    resourceType: 'groups' | 'forms';
     modelValue: string;
     description: string;
-    groupId: number;
-    groupPath: string;
-    groupName: string;
+    resourceId: number;
+    resourcePath: string;
+    resourceName: string;
     saving?: boolean;
     savedMsg?: boolean;
     saveError?: string | null;
     hasChanges?: boolean;
     titleState?: boolean | undefined;
     visibility?: Visibility;
-    /** Visibility of the parent group (null for root groups). */
     parentVisibility?: Visibility | null;
 }>();
 
@@ -48,7 +45,6 @@ const emit = defineEmits<{
             </BButton>
         </template>
 
-        <!-- Read-only metadata row -->
         <BRow class="g-2 mb-3">
             <BCol cols="2">
                 <BFormGroup
@@ -56,7 +52,7 @@ const emit = defineEmits<{
                     label-class="fw-medium text-secondary small"
                 >
                     <div class="form-control opacity-50 small py-1" disabled>
-                        {{ groupId }}
+                        {{ resourceId }}
                     </div>
                 </BFormGroup>
             </BCol>
@@ -69,20 +65,26 @@ const emit = defineEmits<{
                         class="form-control font-monospace opacity-50 small py-1"
                         disabled
                     >
-                        /{{ groupPath }}
+                        /{{ resourcePath }}
                     </div>
                 </BFormGroup>
             </BCol>
             <BCol cols="4">
                 <BFormGroup
-                    :label="$t('groups.edit.fields.name')"
+                    :label="
+                        $t(
+                            resourceType === 'groups'
+                                ? 'groups.edit.fields.name'
+                                : 'forms.edit.fields.name'
+                        )
+                    "
                     label-class="fw-medium text-secondary small"
                 >
                     <div
                         class="form-control font-monospace opacity-50 small py-1"
                         disabled
                     >
-                        {{ groupName }}
+                        {{ resourceName }}
                     </div>
                 </BFormGroup>
             </BCol>
@@ -90,13 +92,25 @@ const emit = defineEmits<{
 
         <div class="d-flex flex-column gap-3">
             <BFormGroup
-                :label="$t('groups.edit.fields.title')"
+                :label="
+                    $t(
+                        resourceType === 'groups'
+                            ? 'groups.edit.fields.title'
+                            : 'forms.edit.fields.title'
+                    )
+                "
                 label-class="fw-medium"
                 class="mb-0"
             >
                 <BFormInput
                     :model-value="modelValue"
-                    :placeholder="$t('groups.edit.fields.titlePlaceholder')"
+                    :placeholder="
+                        $t(
+                            resourceType === 'groups'
+                                ? 'groups.edit.fields.titlePlaceholder'
+                                : 'forms.edit.fields.titlePlaceholder'
+                        )
+                    "
                     :state="titleState"
                     @update:model-value="
                         emit('update:modelValue', String($event ?? ''))
@@ -108,13 +122,25 @@ const emit = defineEmits<{
             </BFormGroup>
 
             <BFormGroup
-                :label="$t('groups.edit.fields.description')"
+                :label="
+                    $t(
+                        resourceType === 'groups'
+                            ? 'groups.edit.fields.description'
+                            : 'forms.edit.fields.description'
+                    )
+                "
                 label-class="fw-medium"
                 class="mb-0"
             >
                 <BFormTextarea
                     :model-value="description"
-                    :placeholder="$t('groups.edit.fields.descriptionPlaceholder')"
+                    :placeholder="
+                        $t(
+                            resourceType === 'groups'
+                                ? 'groups.edit.fields.descriptionPlaceholder'
+                                : 'forms.edit.fields.descriptionPlaceholder'
+                        )
+                    "
                     rows="2"
                     @update:model-value="
                         emit('update:description', String($event ?? ''))
@@ -122,7 +148,6 @@ const emit = defineEmits<{
                 />
             </BFormGroup>
 
-            <!-- Visibility -->
             <BFormGroup
                 :label="$t('visibility.label')"
                 label-class="fw-medium"

@@ -58,6 +58,8 @@ const {
 const pending = computed(() => status.value === 'pending');
 
 const { isNotFound, hasError, errorMessage } = usePageError(formError, status);
+const access = useResourceAccess(form);
+
 
 // Fetch schema artifacts (json/ui are derived from the stored definition on
 // demand — the definition itself is the source of truth and exchanged via
@@ -177,7 +179,12 @@ async function onDefinitionChange(definition: object) {
                     class="me-1"
                 />{{ t('forms.versions.title') }}
             </BButton>
-            <BButton variant="outline-secondary" size="sm" @click="goEdit">
+            <BButton
+                variant="outline-secondary"
+                size="sm"
+                :disabled="!access.canUpdate.value"
+                @click="goEdit"
+            >
                 <Icon name="ph:pencil" :size="14" class="me-1" />{{
                     t('common.edit')
                 }}

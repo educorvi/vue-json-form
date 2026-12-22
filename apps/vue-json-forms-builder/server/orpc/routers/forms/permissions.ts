@@ -15,6 +15,53 @@ import {
 
 import { paginatedResponse } from '~~/server/orpc/api-helpers';
 import { toAccessUser, mapContextUserRolesToDbRole } from '../../mapping/user';
+import { UserService } from '~~/server/services/UserService';
+
+export const formUserProcedures = {
+    searchUsers: os.forms.users.search
+        .use(authMiddleware)
+        .handler(async ({ input, context }) => {
+            const user = getUserFromContext(context);
+            const formService = new FormService(AppDataSource);
+            const form = await formService.getByIdOrSlug(input.params.id);
+            await requireFormAccess(
+                AppDataSource,
+                toAccessUser(user),
+                form.id,
+                ResourceManagePermissionsPermission
+            );
+            const page = input.query.page ?? 1;
+            const pageSize = input.query.page_size ?? 20;
+            return new UserService(AppDataSource).searchScoped(
+                input.query.search,
+                page,
+                pageSize,
+                'form',
+                String(form.id)
+            );
+        }),
+
+    getUserInheritedRole: os.forms.users.inheritedRole
+        .use(authMiddleware)
+        .handler(async ({ input, context }) => {
+            const user = getUserFromContext(context);
+            const formService = new FormService(AppDataSource);
+            const form = await formService.getByIdOrSlug(input.params.id);
+            await requireFormAccess(
+                AppDataSource,
+                toAccessUser(user),
+                form.id,
+                ResourceViewPermission
+            );
+            const inheritedRole =
+                await new UserService(AppDataSource).getInheritedRoleById(
+                    input.params.userId,
+                    'form',
+                    String(form.id)
+                );
+            return { inherited_role: inheritedRole };
+        }),
+};
 
 export const formPermissionProcedures = {
     list: os.forms.permissions.list

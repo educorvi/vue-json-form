@@ -13,6 +13,55 @@ import {
 } from '../../mapping/permission';
 import { mapContextUserRolesToDbRole } from '../../mapping/user';
 import { paginatedResponse } from '~~/server/orpc/api-helpers';
+import { UserService } from '~~/server/services/UserService';
+
+export const groupUserProcedures = {
+    searchUsers: os.groups.users.search
+        .use(authMiddleware)
+        .handler(async ({ input, context }) => {
+            const user = getUserFromContext(context);
+            const groupService = new GroupService(AppDataSource);
+            const group = await groupService.getByIdOrSlug(input.params.id);
+            await requireGroupAccess(
+                AppDataSource,
+                { id: user.id, role: mapContextUserRolesToDbRole(user.roles) },
+                group.id,
+                ResourceManagePermissionsPermission
+            );
+            const page = input.query.page ?? 1;
+            const pageSize = input.query.page_size ?? 20;
+            return new UserService(AppDataSource).searchScoped(
+                input.query.search,
+                page,
+                pageSize,
+                'group',
+                String(group.id)
+            );
+        }),
+
+    getUserInheritedRole: os.groups.users.inheritedRole
+        .use(authMiddleware)
+        .handler(async ({ input, context }) => {
+            const user = getUserFromContext(context);
+            const groupService = new GroupService(AppDataSource);
+            const group = await groupService.getByIdOrSlug(input.params.id);
+            await requireGroupAccess(
+                AppDataSource,
+                { id: user.id, role: mapContextUserRolesToDbRole(user.roles) },
+                group.id,
+                ResourceViewPermission
+            );
+            const inheritedRole =
+                await new UserService(
+                    AppDataSource
+                ).getInheritedRoleById(
+                    input.params.userId,
+                    'group',
+                    String(group.id)
+                );
+            return { inherited_role: inheritedRole };
+        }),
+};
 
 export const groupPermissionProcedures = {
     list: os.groups.permissions.list

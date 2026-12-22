@@ -20,7 +20,7 @@ afterAll(async () => {
  * Owner-invariant + RBAC rules for permission management.
  *
  * Backend rules under test:
- * 1. At least one non-expired owner must remain on every resource —
+ * 1. At least one permanent direct owner must remain on every resource —
  *    deleting or demoting the last owner is rejected.
  * 2. Permission management requires at least `editor` (effective) on the
  *    resource; editors may only create/patch/delete `editor`/`guest`
@@ -28,7 +28,7 @@ afterAll(async () => {
  * 3. A user can never be assigned a role lower than the highest role they
  *    already inherit from the parent group chain.
  * 4. `GET /groups/{id}` / `GET /forms/{id}` report `is_only_owner`.
- * 5. `GET /users` with `resource_type`/`resource_id` excludes users with a
+ * 5. Resource-scoped `GET /groups/{id}/users/search` and form equivalents exclude users with a
  *    direct permission and reports each user's highest inherited role.
  */
 describe('Permission owner invariant — groups', () => {
@@ -364,11 +364,11 @@ describe('User search scoped to a resource', () => {
         );
 
         // When searching users scoped to the child group
-        const result = await admin.client.users.list({
+        const result = await admin.client.groups.users.search({
+            params: { id: String(child.id) },
             query: {
                 page_size: 50,
-                resource_type: 'group',
-                resource_id: String(child.id),
+                search: 'u',
             },
         });
 
@@ -408,11 +408,11 @@ describe('User search scoped to a resource', () => {
         );
 
         // When searching users scoped to the form
-        const result = await admin.client.users.list({
+        const result = await admin.client.forms.users.search({
+            params: { id: String(form.id) },
             query: {
                 page_size: 50,
-                resource_type: 'form',
-                resource_id: String(form.id),
+                search: 'u',
             },
         });
 
@@ -426,5 +426,26 @@ describe('User search scoped to a resource', () => {
         expect(u2Entry?.inherited_role).toBe('editor');
         const u1Entry = result.data.find((u) => u.id === u1.userId);
         expect(u1Entry?.inherited_role ?? null).toBeNull();
+    });
+
+    it('gets one exact user with the inherited role for a resource', async () => {
+        const parent = await admin.client.groups.create({
+            body: { title: 'Parent', name: 'parent' },
+        });
+        await createPermission(
+            admin.client.groups.permissions,
+            parent.id,
+            u2.userId,
+            'editor'
+        );
+        const child = await admin.client.groups.create({
+            body: { title: 'Child', name: 'child' },
+            query: { parent: String(parent.id) },
+        });
+
+        const result = await admin.client.groups.users.inheritedRole({
+            params: { id: String(child.id), userId: u2.userId },
+        });
+        expect(result.inherited_role).toBe('editor');
     });
 });

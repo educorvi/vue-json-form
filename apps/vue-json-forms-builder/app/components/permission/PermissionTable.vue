@@ -19,6 +19,7 @@ const props = defineProps<{
     pageSize: number;
     /** Whether the current user may add/edit/remove permissions (owner/admin only). */
     canManage?: boolean;
+    isOnlyOwner?: boolean;
     currentUserId?: string | null;
     resourceType: 'groups' | 'forms';
 }>();
@@ -36,11 +37,6 @@ function isOwnRow(perm: PermissionEntry): boolean {
     return !!props.currentUserId && perm.user?.id === props.currentUserId;
 }
 
-function leaveLabel(): string {
-    return props.resourceType === 'groups'
-        ? t('permissions.leaveGroup')
-        : t('permissions.leaveForm');
-}
 
 function formatDate(dateStr: string | null | undefined): string {
     if (!dateStr) return t('permissions.never');
@@ -193,14 +189,39 @@ function formatExpire(
                                         {{ t('permissions.editMember') }}
                                     </BDropdownItem>
                                     <BDropdownItem
+                                        v-if="!isOwnRow(perm) && canManage"
                                         :data-testid="`permission-delete-${perm.id}`"
                                         @click="emit('delete', perm)"
                                     >
                                         <Icon name="ph:trash" />
+                                        {{ t('permissions.removeMember') }}
+                                    </BDropdownItem>
+                                    <BDropdownItem
+                                        v-if="isOwnRow(perm)"
+                                        :disabled="
+                                            !!(
+                                                perm.role === 'owner' &&
+                                                props.isOnlyOwner &&
+                                                !perm.expire
+                                            )
+                                        "
+                                        :title="
+                                            perm.role === 'owner' &&
+                                            props.isOnlyOwner &&
+                                            !perm.expire
+                                                ? t(
+                                                      'permissions.leaveOwnerDisabledHint'
+                                                  )
+                                                : undefined
+                                        "
+                                        :data-testid="`permission-leave-${perm.id}`"
+                                        @click="emit('delete', perm)"
+                                    >
+                                        <Icon name="ph:sign-out" />
                                         {{
-                                            isOwnRow(perm)
-                                                ? leaveLabel()
-                                                : t('permissions.removeMember')
+                                            props.resourceType === 'groups'
+                                                ? t('permissions.leaveGroup')
+                                                : t('permissions.leaveForm')
                                         }}
                                     </BDropdownItem>
                                 </BDropdown>

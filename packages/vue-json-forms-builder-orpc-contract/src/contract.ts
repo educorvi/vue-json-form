@@ -3,6 +3,10 @@ import {
     listUsers,
     createUser,
     getUserMe,
+    searchGroupUsers,
+    getGroupUserInheritedRole,
+    searchFormUsers,
+    getFormUserInheritedRole,
     listGroups,
     getGroup,
     listGroupChildren,
@@ -51,6 +55,10 @@ export const appContract = {
         update: updateGroup,
         replace: replaceGroup,
         delete: deleteGroup,
+        users: {
+            search: searchGroupUsers,
+            inheritedRole: getGroupUserInheritedRole,
+        },
         permissions: {
             list: listGroupPermissions,
             create: createGroupPermission,
@@ -65,6 +73,10 @@ export const appContract = {
         update: updateForm,
         replace: replaceForm,
         delete: deleteForm,
+        users: {
+            search: searchFormUsers,
+            inheritedRole: getFormUserInheritedRole,
+        },
         schema: {
             getLatest: getFormLatestSchema,
             import: importFormSchema,

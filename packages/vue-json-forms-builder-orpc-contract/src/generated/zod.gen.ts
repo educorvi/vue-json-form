@@ -72,6 +72,10 @@ export const zParentPathEntry = z.object({
 
 export const zParentPath = z.array(zParentPathEntry);
 
+export const zInheritedRoleResponse = z.object({
+    inherited_role: zElementRole.nullable()
+});
+
 export const zUserShared = z.object({
     id: z.string(),
     name: z.string().readonly(),
@@ -84,9 +88,18 @@ export const zUserShared = z.object({
 export const zUser = zUserShared.and(z.object({
     role: zGlobalRole,
     firstName: z.string().readonly().optional(),
-    lastName: z.string().readonly().optional(),
-    inherited_role: zElementRole.nullish()
+    lastName: z.string().readonly().optional()
 })).and(zTimestamps);
+
+/**
+ * User returned by a group or form permission-assignment search.
+ * Includes the highest non-expired role the user inherits from the
+ * resource's parent chain.
+ *
+ */
+export const zResourceSearchUser = zUser.and(z.object({
+    inherited_role: zElementRole.nullable()
+}));
 
 /**
  * Lightweight user reference for entities referencing responsible users
@@ -298,6 +311,14 @@ export const zUserSharedWritable = z.object({
 export const zUserWritable = zUserSharedWritable.and(z.object({
     role: zGlobalRole
 }));
+
+/**
+ * User returned by a group or form permission-assignment search.
+ * Includes the highest non-expired role the user inherits from the
+ * resource's parent chain.
+ *
+ */
+export const zResourceSearchUserWritable = zUserWritable;
 
 /**
  * Lightweight user reference for entities referencing responsible users
@@ -512,9 +533,7 @@ export const zListUsersQuery = z.object({
         'created',
         'last_activity',
         'role'
-    ]).optional().default('last_activity'),
-    resource_type: z.enum(['group', 'form']).optional(),
-    resource_id: z.string().optional()
+    ]).optional().default('last_activity')
 });
 
 /**
@@ -641,6 +660,33 @@ export const zListGroupChildrenQuery = z.object({
 export const zListGroupChildrenResponse = zPaginatedMeta.and(z.object({
     data: z.array(zGroupElement)
 }));
+
+export const zSearchGroupUsersPath = z.object({
+    id: z.string()
+});
+
+export const zSearchGroupUsersQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(100).optional().default(20),
+    search: z.string().min(2).max(200)
+});
+
+/**
+ * Paginated matching users
+ */
+export const zSearchGroupUsersResponse = zPaginatedMeta.and(z.object({
+    data: z.array(zResourceSearchUser)
+}));
+
+export const zGetGroupUserInheritedRolePath = z.object({
+    id: z.string(),
+    userId: z.string()
+});
+
+/**
+ * The inherited role, or null
+ */
+export const zGetGroupUserInheritedRoleResponse = zInheritedRoleResponse;
 
 export const zListGroupPermissionsPath = z.object({
     id: z.string()
@@ -886,6 +932,33 @@ export const zGetFormSchemaVersionArtifactsQuery = z.object({
  * JSON Schema and UI Schema for the specified version
  */
 export const zGetFormSchemaVersionArtifactsResponse = zFormSchemaPayloadArtifacts;
+
+export const zSearchFormUsersPath = z.object({
+    id: z.string()
+});
+
+export const zSearchFormUsersQuery = z.object({
+    page: z.int().gte(1).optional().default(1),
+    page_size: z.int().gte(1).lte(100).optional().default(20),
+    search: z.string().min(2).max(200)
+});
+
+/**
+ * Paginated matching users
+ */
+export const zSearchFormUsersResponse = zPaginatedMeta.and(z.object({
+    data: z.array(zResourceSearchUser)
+}));
+
+export const zGetFormUserInheritedRolePath = z.object({
+    id: z.string(),
+    userId: z.string()
+});
+
+/**
+ * The inherited role, or null
+ */
+export const zGetFormUserInheritedRoleResponse = zInheritedRoleResponse;
 
 export const zListFormPermissionsPath = z.object({
     id: z.string()

@@ -42,7 +42,7 @@ export function useResourceAccess(
     return {
         /** Effective role of the current user on this resource (null = none). */
         effectiveRole,
-        /** True when the caller is the only owner of this resource. */
+        /** True when the caller has no other permanent direct owner to leave with. */
         isOnlyOwner,
         /** Visibility of the parent group (null = root resource). */
         parentVisibility,

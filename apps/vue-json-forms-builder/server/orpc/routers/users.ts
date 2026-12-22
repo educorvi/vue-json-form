@@ -40,7 +40,15 @@ export const usersRouter = {
         }
         return user;
     }),
-    list: os.users.list.use(authMiddleware).handler(async ({ input }) => {
+    list: os.users.list
+        .use(authMiddleware)
+        .handler(async ({ input, context, errors }) => {
+        const user = getUserFromContext(context);
+        if (!user.roles.includes('admin')) {
+            throw errors.FORBIDDEN({
+                message: 'Only instance administrators can list users.',
+            });
+        }
         const service = new UserService(AppDataSource);
         const q = input?.query ?? zListUsersQuery.parse({});
         return service.list(q);

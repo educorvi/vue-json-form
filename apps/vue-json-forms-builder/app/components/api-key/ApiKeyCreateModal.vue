@@ -9,6 +9,7 @@
 import type { z } from 'zod';
 import type { zApiKeyCreated } from '~~/server/orpc/generated/zod.gen';
 import { getErrorMessage } from '@/utils/errors';
+import { tomorrowDateOnly } from '@/utils/date';
 
 type CreatedApiKey = z.infer<typeof zApiKeyCreated>;
 
@@ -35,9 +36,17 @@ const errorMessage = ref<string | null>(null);
 
 /** Set once the key was created — swaps the form for the one-time token view. */
 const createdKey = ref<CreatedApiKey | null>(null);
+const futureDateMin = tomorrowDateOnly();
+const expiryInvalid = computed(
+    () => !!expiresAt.value && expiresAt.value < futureDateMin
+);
 
 const canSubmit = computed(
-    () => name.value.trim().length > 0 && !submitting.value && !createdKey.value
+    () =>
+        name.value.trim().length > 0 &&
+        !expiryInvalid.value &&
+        !submitting.value &&
+        !createdKey.value
 );
 
 function reset() {
@@ -138,7 +147,7 @@ async function copyToken() {
         </div>
 
         <!-- Create form -->
-        <div v-else>
+        <div v-else class="d-flex flex-column gap-3">
             <BFormGroup
                 :label="t('apiKeys.new.fields.name')"
                 label-class="fw-medium"
@@ -172,6 +181,7 @@ async function copyToken() {
                 <BFormInput
                     v-model="expiresAt"
                     type="date"
+                    :min="futureDateMin"
                     data-testid="api-key-expires-input"
                 />
                 <BFormText>

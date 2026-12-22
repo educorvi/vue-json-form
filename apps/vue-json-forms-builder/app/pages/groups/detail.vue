@@ -49,6 +49,7 @@ const { isNotFound, hasError, errorMessage } = usePageError(groupError, status);
 // (`effective_role`) — SSR renders the final button state immediately.
 const access = useResourceAccess(group);
 
+
 const ownerRoleLabel = computed(() => t('permissions.roles.owner'));
 const editorRoleLabel = computed(() => t('permissions.roles.editor'));
 const needOwnerHint = computed(() =>

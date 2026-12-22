@@ -4,6 +4,7 @@
  * Path is the URL-encoded form path.
  */
 import type { Visibility } from '@/utils/api-types';
+import type { PermissionEntry } from '@/composables/usePermission';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
 import { getErrorMessage } from '@/utils/errors';
 definePageMeta({ middleware: ['authenticated'], layout: 'base-layout' });
@@ -110,6 +111,38 @@ async function onSaveGeneral() {
 }
 
 // ── Advanced section (delete) state ───────────────────────────────────────
+const ownPermission = ref<PermissionEntry | null>(null);
+const leavePending = ref(false);
+const leaveError = ref<string | null>(null);
+const leaveDisabled = computed(
+    () =>
+        ownPermission.value?.role === 'owner' &&
+        !ownPermission.value.expire &&
+        (form.value?.is_only_owner ?? false)
+);
+
+async function onLeave() {
+    if (!form.value || !ownPermission.value || leaveDisabled.value) return;
+    leavePending.value = true;
+    leaveError.value = null;
+    try {
+        await orpc.forms.permissions.delete({
+            params: {
+                id: formPath.value,
+                permissionId: ownPermission.value.id,
+            },
+        });
+        ownPermission.value = null;
+        notify(t('permissions.leaveFormSuccess'), 'success');
+        await refreshNuxtData(`form-edit-${formPath.value}`);
+        router.push(Routes.FORMS);
+    } catch (err: unknown) {
+        leaveError.value = getErrorMessage(err);
+    } finally {
+        leavePending.value = false;
+    }
+}
+
 const showDeleteModal = ref(false);
 const deletePending = ref(false);
 const deleteError = ref<string | null>(null);
@@ -185,12 +218,13 @@ function goDetail() {
         </template>
         <template v-else-if="form">
             <!-- General settings (includes read-only metadata + edit fields) -->
-            <FormSettingsGeneral
+            <ResourceSettingsGeneral
+                resource-type="forms"
                 v-model="editTitle"
                 :description="editDescription"
-                :form-id="form.id"
-                :form-path="formPath"
-                :form-name="editSlug"
+                :resource-id="form.id"
+                :resource-path="formPath"
+                :resource-name="editSlug"
                 :saving="saving"
                 :saved-msg="savedMsg"
                 :save-error="saveErrorMsg"
@@ -208,10 +242,19 @@ function goDetail() {
                 resource-type="forms"
                 :resource-id="formPath"
                 :resource="form"
+                @update-own-permission="ownPermission = $event"
             />
 
             <!-- Advanced settings -->
-            <FormSettingsAdvanced @delete="showDeleteModal = true" />
+            <ResourceSettingsAdvanced
+                resource-type="forms"
+                :leave-permission="ownPermission"
+                :leave-disabled="leaveDisabled"
+                :leave-pending="leavePending"
+                :leave-error="leaveError"
+                @leave="onLeave"
+                @delete="showDeleteModal = true"
+            />
         </template>
 
         <!-- Delete modal -->

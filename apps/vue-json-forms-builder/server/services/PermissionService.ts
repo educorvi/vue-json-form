@@ -97,6 +97,13 @@ export class PermissionService {
                 message: 'A user_id is required.',
             });
         this._assertFutureExpire(dto.expire);
+        await this._assertPermanentOwnerInvariant(
+            'group',
+            groupId,
+            dto.role ?? null,
+            dto.expire,
+            null
+        );
         const userId = dto.user_id;
         // Editors may grant non-owner roles; owners/admins may grant any role.
         await this._assertActorCanManage(actorId, actorRole, 'group', groupId, {
@@ -152,6 +159,13 @@ export class PermissionService {
                 message: 'A user_id is required.',
             });
         this._assertFutureExpire(dto.expire);
+        await this._assertPermanentOwnerInvariant(
+            'form',
+            formId,
+            dto.role ?? null,
+            dto.expire,
+            null
+        );
         const userId = dto.user_id;
         // Editors may grant non-owner roles; owners/admins may grant any role.
         await this._assertActorCanManage(actorId, actorRole, 'form', formId, {
@@ -221,6 +235,50 @@ export class PermissionService {
         const newRole = dto.role ?? null;
 
         this._assertFutureExpire(dto.expire);
+        const resultingRole = dto.role ?? targetRole;
+        const resultingExpire =
+            dto.expire !== undefined ? dto.expire : perm.expire;
+        const targetIsPermanentOwner =
+            targetRole === 'owner' && perm.expire == null;
+
+        if (
+            targetIsPermanentOwner &&
+            resultingRole !== 'owner'
+        ) {
+            await this._assertAtLeastOneOwnerRemains(
+                scopeKey,
+                scopeValue,
+                perm.id
+            );
+        }
+
+        if (
+            resultingRole === 'owner' &&
+            resultingExpire != null &&
+            targetRole !== 'owner'
+        ) {
+            await this._assertPermanentOwnerInvariant(
+                scopeKey,
+                scopeValue,
+                resultingRole,
+                resultingExpire as unknown as string | null | undefined,
+                perm.id
+            );
+        }
+
+        if (
+            targetIsPermanentOwner &&
+            resultingRole === 'owner' &&
+            resultingExpire != null
+        ) {
+            await this._assertPermanentOwnerInvariant(
+                scopeKey,
+                scopeValue,
+                resultingRole,
+                resultingExpire as unknown as string | null | undefined,
+                perm.id
+            );
+        }
 
         // Editors may only adjust editor/guest permissions and may never
         // touch owner permissions (neither demote an owner nor grant one).
@@ -233,10 +291,6 @@ export class PermissionService {
         );
 
         if (newRole && newRole !== targetRole) {
-            // At least one owner must remain on every resource.
-            if (targetRole === 'owner') {
-                await this._assertAtLeastOneOwnerRemains(scopeKey, scopeValue);
-            }
             // A user can never be assigned a role lower than the one they
             // already inherit from a parent group.
             await this._assertRoleNotBelowInherited(
@@ -283,7 +337,13 @@ export class PermissionService {
         // and still preserves the last-owner invariant.
         if (perm.user?.id === actorId) {
             if (targetRole === 'owner') {
-                await this._assertAtLeastOneOwnerRemains(scopeKey, scopeValue);
+                if (perm.expire == null) {
+                    await this._assertAtLeastOneOwnerRemains(
+                        scopeKey,
+                        scopeValue,
+                        perm.id
+                    );
+                }
             }
             await this.repo.delete(id);
             return;
@@ -301,8 +361,12 @@ export class PermissionService {
         );
 
         // At least one owner must remain on every resource.
-        if (targetRole === 'owner') {
-            await this._assertAtLeastOneOwnerRemains(scopeKey, scopeValue);
+        if (targetRole === 'owner' && perm.expire == null) {
+            await this._assertAtLeastOneOwnerRemains(
+                scopeKey,
+                scopeValue,
+                perm.id
+            );
         }
 
         await this.repo.delete(id);
@@ -741,28 +805,68 @@ export class PermissionService {
 
     // ── Permission-management guards (owner invariant + RBAC) ────────────────
 
-    /**
-     * Count the non-expired `owner` permissions that exist directly on the
-     * resource. Used to enforce "at least one owner must remain".
-     */
-    private async _countActiveOwners(
+    private async _countPermanentDirectOwners(
         scopeKey: 'group' | 'form',
-        scopeValue: number
+        scopeValue: number,
+        excludePermissionId?: number | null
     ): Promise<number> {
+        const scopeColumn = scopeKey === 'group' ? 'group_id' : 'form_id';
+        const params: Array<number> = [scopeValue];
+        let excludeClause = '';
+        if (excludePermissionId != null) {
+            params.push(excludePermissionId);
+            excludeClause = 'AND id != $2';
+        }
         const rows = await this.dataSource.query(
             `SELECT COUNT(*)::int AS n FROM permissions
-             WHERE ${scopeKey === 'group' ? 'group_id' : 'form_id'} = $1
+             WHERE ${scopeColumn} = $1
                AND role = 'owner'
-               AND (expire IS NULL OR expire > CURRENT_TIMESTAMP)`,
-            [scopeValue]
+               AND expire IS NULL
+               ${excludeClause}`,
+            params
         );
         return Number(rows[0]?.n ?? 0);
     }
 
+    private async _assertPermanentOwnerInvariant(
+        scopeKey: 'group' | 'form',
+        scopeValue: number,
+        resultingRole: Role | null,
+        resultingExpire: string | null | undefined,
+        excludePermissionId: number | null
+    ): Promise<void> {
+        if (resultingRole !== 'owner') {
+            if (excludePermissionId != null) {
+                await this._assertAtLeastOneOwnerRemains(
+                    scopeKey,
+                    scopeValue,
+                    excludePermissionId
+                );
+            }
+            return;
+        }
+
+        if (resultingExpire == null) {
+            return;
+        }
+
+        const otherPermanentOwners =
+            await this._countPermanentDirectOwners(
+                scopeKey,
+                scopeValue,
+                excludePermissionId
+            );
+        if (otherPermanentOwners < 1) {
+            throw new ORPCError('CONFLICT', {
+                message:
+                    'At least one permanent direct owner must remain on this resource.',
+            });
+        }
+    }
+
     /**
-     * True when no OTHER user holds a non-expired owner permission on the
-     * resource. Combined with the caller's effective role this yields the
-     * `is_only_owner` flag returned by `GET /groups/{id}` / `GET /forms/{id}`.
+     * True when no OTHER user holds a permanent direct owner permission.
+     * Combined with the caller's effective role this yields `is_only_owner`.
      */
     async isOnlyOwner(
         actorId: string,
@@ -773,8 +877,8 @@ export class PermissionService {
             `SELECT COUNT(*)::int AS n FROM permissions
              WHERE ${scopeKey === 'group' ? 'group_id' : 'form_id'} = $1
                AND role = 'owner'
-               AND user_id != $2
-               AND (expire IS NULL OR expire > CURRENT_TIMESTAMP)`,
+               AND expire IS NULL
+               AND user_id != $2`,
             [scopeValue, actorId]
         );
         return Number(rows[0]?.n ?? 0) === 0;
@@ -873,16 +977,21 @@ export class PermissionService {
         }
     }
 
-    /** At least one non-expired owner must remain on the resource. */
+    /** At least one permanent direct owner must remain on the resource. */
     private async _assertAtLeastOneOwnerRemains(
         scopeKey: 'group' | 'form',
-        scopeValue: number
+        scopeValue: number,
+        excludePermissionId?: number | null
     ): Promise<void> {
-        const owners = await this._countActiveOwners(scopeKey, scopeValue);
-        if (owners <= 1) {
+        const owners = await this._countPermanentDirectOwners(
+            scopeKey,
+            scopeValue,
+            excludePermissionId
+        );
+        if (owners < 1) {
             throw new ORPCError('CONFLICT', {
                 message:
-                    'At least one owner must remain on this resource. Grant another owner before changing this permission.',
+                    'At least one permanent direct owner must remain on this resource. Grant another owner before changing this permission.',
             });
         }
     }

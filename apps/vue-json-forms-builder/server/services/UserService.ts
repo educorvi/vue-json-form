@@ -13,6 +13,7 @@ import type { User } from '#auth-utils';
 import {
     zListUsersQuery,
     zListUsersResponse,
+    zResourceSearchUser,
     zUser,
 } from '../orpc/generated/zod.gen';
 import z from 'zod';
@@ -22,6 +23,7 @@ import {
     mapDbUserToApiUser,
 } from '../orpc/mapping/user';
 import { mapApiSortOrderToDbSortOrder } from '../orpc/mapping/shared';
+import { ORPCError } from '@orpc/server';
 import { GroupService } from './GroupService';
 import { FormService } from './FormService';
 import { PermissionService } from './PermissionService';
@@ -30,6 +32,10 @@ import type { Role } from '../lib/permissions/roles';
 export type ApiUser = z.infer<typeof zUser>;
 
 type ApiListUser = z.infer<typeof zListUsersResponse>;
+type ApiResourceSearchUser = z.infer<typeof zResourceSearchUser>;
+type ApiResourceSearchResponse = ReturnType<
+    typeof paginatedResponse<ApiResourceSearchUser>
+>;
 
 type ApiListUserQuery = z.infer<typeof zListUsersQuery>;
 
@@ -47,6 +53,24 @@ export class UserService {
     async getById(id: string): Promise<ApiUser | null> {
         const user = await this.repo.findOne({ where: { id } });
         return user ? mapDbUserToApiUser(user) : null;
+    }
+
+    async getInheritedRoleById(
+        id: string,
+        resourceType: 'group' | 'form',
+        resourceId: string
+    ): Promise<Role | null> {
+        const user = await this.repo.findOne({ where: { id } });
+        if (!user) {
+            throw new ORPCError('NOT_FOUND', { message: 'User not found.' });
+        }
+
+        const scope = await this._resolveResourceScope(resourceType, resourceId);
+        return new PermissionService(this.dataSource).getHighestInheritedRole(
+            id,
+            scope.type,
+            scope.id
+        );
     }
 
     /**
@@ -67,34 +91,12 @@ export class UserService {
     /**
      * List users with pagination, sorting, and search.
      *
-     * When `resource_type` + `resource_id` are given (user search for a
-     * permission add dialog), users that already hold a direct permission on
-     * the resource are excluded, and each result carries its highest
-     * `inherited_role` from the resource's parent chain — so the client can
-     * only offer assignable (>= inherited) roles.
+     * Global instance user search. Resource-scoped searches are handled by
+     * `searchScoped` and require the resource permission-management policy.
      */
     async list(params: ApiListUserQuery): Promise<ApiListUser> {
         const { page, page_size, sort_order, order_by, search } = params;
-
-        // Resolve the resource scope (numeric id or path).
-        let scope: { type: 'group' | 'form'; id: number } | null = null;
-        if (params.resource_type && params.resource_id) {
-            scope = await this._resolveResourceScope(
-                params.resource_type,
-                params.resource_id
-            );
-        }
-
-        // Users that already have a direct permission on the resource.
-        let existingUserIds: string[] = [];
-        if (scope) {
-            existingUserIds = await new PermissionService(
-                this.dataSource
-            ).getDirectPermissionUserIds(scope.type, scope.id);
-        }
-
-        const excludeClause: FindOptionsWhere<DbUser> =
-            existingUserIds.length > 0 ? { id: Not(In(existingUserIds)) } : {};
+        const excludeClause: FindOptionsWhere<DbUser> = {};
 
         // OR of the search fields, each ANDed with the exclusion.
         const where: FindOptionsWhere<DbUser>[] = [];
@@ -120,30 +122,80 @@ export class UserService {
             take: page_size,
         });
 
-        const data = rows.map(mapDbUserToApiUser);
-
-        // Attach the highest inherited role per user for the resource.
-        if (scope && data.length > 0) {
-            const inherited = await new PermissionService(
-                this.dataSource
-            ).fetchInheritedRolesForUsers(
-                rows.map((r) => r.id),
-                scope.type,
-                scope.id
-            );
-            for (const user of data) {
-                const role: Role | null = inherited.get(user.id) ?? null;
-                (user as { inherited_role?: Role | null }).inherited_role =
-                    role;
-            }
-        }
+        const data: ApiResourceSearchUser[] = rows.map((row) => {
+            return {
+                ...mapDbUserToApiUser(row),
+                inherited_role: null,
+            };
+        });
 
         return paginatedResponse(data, total, page, page_size);
     }
 
     /**
-     * Resolve a `resource_type`/`resource_id` pair (numeric id or URL path)
-     * to a numeric resource id. Throws NOT_FOUND when unresolvable.
+     * Search users for permission assignment to one resource.
+     * Direct members are excluded and matching users carry their inherited role.
+     */
+    async searchScoped(
+        search: string,
+        page: number,
+        pageSize: number,
+        resourceType: 'group' | 'form',
+        resourceId: string
+    ): Promise<ApiResourceSearchResponse> {
+        const term = search.trim();
+        if (term.length < 2) {
+            throw new ORPCError('BAD_REQUEST', {
+                message: 'Search term must contain at least 2 characters.',
+            });
+        }
+
+        const scope = await this._resolveResourceScope(resourceType, resourceId);
+        const permissionService = new PermissionService(this.dataSource);
+        const existingUserIds =
+            await permissionService.getDirectPermissionUserIds(
+                scope.type,
+                scope.id
+            );
+
+        const excludeClause: FindOptionsWhere<DbUser> =
+            existingUserIds.length > 0
+                ? { id: Not(In(existingUserIds)) }
+                : {};
+        const where: FindOptionsWhere<DbUser>[] = [
+            { ...excludeClause, name: ILike(`%${term}%`) },
+            { ...excludeClause, email: ILike(`%${term}%`) },
+        ];
+
+        const [rows, total] = await this.repo.findAndCount({
+            where,
+            order: { name: 'ASC' },
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+        });
+
+        const data: ApiResourceSearchUser[] = rows.map((row) => ({
+            ...mapDbUserToApiUser(row),
+            inherited_role: null,
+        }));
+        if (data.length > 0) {
+            const inherited =
+                await permissionService.fetchInheritedRolesForUsers(
+                    rows.map((row) => row.id),
+                    scope.type,
+                    scope.id
+                );
+            for (const user of data) {
+                user.inherited_role = inherited.get(user.id) ?? null;
+            }
+        }
+
+        return paginatedResponse(data, total, page, pageSize);
+    }
+
+    /**
+     * Resolve a group or form id-or-path to a numeric resource id.
+     * Throws NOT_FOUND when unresolvable.
      */
     private async _resolveResourceScope(
         type: 'group' | 'form',

@@ -128,6 +128,17 @@ const deleteGroup = gen.deleteGroup.errors({
     ...conflict,
 });
 
+const searchGroupUsers = gen.searchGroupUsers.errors({
+    ...baseErrors,
+    ...badRequest,
+    ...notFound,
+});
+
+const getGroupUserInheritedRole = gen.getGroupUserInheritedRole.errors({
+    ...baseErrors,
+    ...notFound,
+});
+
 // ── Group permissions ─────────────────────────────────────────────────────
 
 const listGroupPermissions = gen.listGroupPermissions.errors({
@@ -280,6 +291,17 @@ const deleteFormPermission = gen.deleteFormPermission.errors({
     ...notFound,
 });
 
+const searchFormUsers = gen.searchFormUsers.errors({
+    ...baseErrors,
+    ...badRequest,
+    ...notFound,
+});
+
+const getFormUserInheritedRole = gen.getFormUserInheritedRole.errors({
+    ...baseErrors,
+    ...notFound,
+});
+
 // ── API Keys ──────────────────────────────────────────────────────────────
 
 const listApiKeys = gen.listApiKeys.errors({
@@ -317,6 +339,10 @@ export const appContract = {
         update: updateGroup,
         replace: replaceGroup,
         delete: deleteGroup,
+        users: {
+            search: searchGroupUsers,
+            inheritedRole: getGroupUserInheritedRole,
+        },
         permissions: {
             list: listGroupPermissions,
             create: createGroupPermission,
@@ -331,6 +357,10 @@ export const appContract = {
         update: updateForm,
         replace: replaceForm,
         delete: deleteForm,
+        users: {
+            search: searchFormUsers,
+            inheritedRole: getFormUserInheritedRole,
+        },
         schema: {
             getLatest: getFormLatestSchema,
             import: importFormSchema,

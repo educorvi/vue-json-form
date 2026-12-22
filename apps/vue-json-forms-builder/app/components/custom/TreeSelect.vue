@@ -183,7 +183,8 @@ const selectedPath = computed(() =>
                 <button
                     v-if="option.expandable"
                     type="button"
-                    class="btn btn-link text-body p-0 border-0 flex-shrink-0"
+                    class="btn btn-link p-0 border-0 flex-shrink-0"
+                    style="color: inherit"
                     :aria-label="
                         expandedIds.has(option.value)
                             ? 'Collapse'
@@ -199,6 +200,7 @@ const selectedPath = computed(() =>
                                 : 'ph:caret-right'
                         "
                         :size="12"
+                        style="color: inherit"
                     />
                 </button>
                 <span v-else class="flex-shrink-0" style="width: 13px" />

@@ -63,20 +63,20 @@ const selectedUserInfo = ref<{
 let userSearchTimer: ReturnType<typeof setTimeout> | null = null;
 
 async function loadUsers(searchTerm?: string) {
+    if (!searchTerm || searchTerm.trim().length < 2) {
+        userOptions.value = [];
+        return;
+    }
     searching.value = true;
     try {
-        const result = await orpc.users.list({
+        const router =
+            props.resourceType === 'groups' ? orpc.groups : orpc.forms;
+        const result = await router.users.search({
+            params: { id: props.resourceId },
             query: {
                 page: 1,
                 page_size: 20,
-                search: searchTerm || undefined,
-                sort_order: 'desc',
-                order_by: 'last_activity',
-                // Scope the search to the resource: users already present
-                // are excluded and each user carries its inherited role.
-                resource_type:
-                    props.resourceType === 'groups' ? 'group' : 'form',
-                resource_id: props.resourceId,
+                search: searchTerm.trim(),
             },
         });
         userOptions.value = (result?.data ?? []).map((u) => ({
@@ -95,8 +95,8 @@ async function loadUsers(searchTerm?: string) {
 watch(userFilterText, (val) => {
     if (userSearchTimer) clearTimeout(userSearchTimer);
     if (!val || val.length < 2) {
-        // Show all users when filter is empty/short
-        loadUsers();
+        userOptions.value = [];
+        selectedUser.value = null;
         return;
     }
     userSearchTimer = setTimeout(() => {

@@ -124,6 +124,19 @@ describe('Group permissions', () => {
     });
 
     describe('expiration dates', () => {
+        it('allows a temporary owner while a permanent owner remains', async () => {
+            const group = await createTestGroup(admin);
+            const perm = await createPermission(
+                permissions,
+                group.id,
+                targetUser.userId,
+                'owner',
+                '2030-01-15'
+            );
+            expect(perm.role).toBe('owner');
+            expect(perm.expire).toBe('2030-01-15');
+        });
+
         it('rejects an expiration date that is not in the future', async () => {
             const group = await createTestGroup(admin);
             const { code } = new ORPCError('BAD_REQUEST');

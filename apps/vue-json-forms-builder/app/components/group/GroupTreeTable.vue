@@ -189,14 +189,20 @@ function itemLink(item: ChildItem): string {
                 </BButton>
                 <span v-else class="flex-shrink-0" style="width: 18px" />
 
-                <!-- Folder icon -->
-                <Icon name="ph:folder" class="flex-shrink-0" />
-
                 <!-- Title -->
                 <div class="flex-grow-1 min-w-0">
-                    <span class="fw-medium text-body">
-                        {{ item.title || item.name }}
-                    </span>
+                    <div class="d-flex align-items-center gap-2">
+                        <Icon name="ph:folder" class="flex-shrink-0" />
+                        <span class="fw-medium text-body text-truncate">
+                            {{ item.title || item.name }}
+                        </span>
+                    </div>
+                    <div
+                        v-if="item.description"
+                        class="text-secondary small text-truncate mt-1"
+                    >
+                        {{ item.description }}
+                    </div>
                 </div>
 
                 <!-- Right side: stats + timestamp + actions -->
@@ -243,20 +249,20 @@ function itemLink(item: ChildItem): string {
                 }"
                 @click="emit('navigate', item)"
             >
-                <!-- File icon -->
-                <Icon
-                    name="ph:file-text"
-                    class="flex-shrink-0 text-secondary"
-                />
-
                 <!-- Title -->
                 <div class="flex-grow-1 min-w-0">
-                    <span class="fw-medium text-body">
-                        {{ item.title }}
-                    </span>
+                    <div class="d-flex align-items-center gap-2">
+                        <Icon
+                            name="ph:file-text"
+                            class="flex-shrink-0 text-secondary"
+                        />
+                        <span class="fw-medium text-body text-truncate">
+                            {{ item.title }}
+                        </span>
+                    </div>
                     <div
                         v-if="item.description"
-                        class="text-secondary small text-truncate"
+                        class="text-secondary small text-truncate mt-1"
                     >
                         {{ item.description }}
                     </div>

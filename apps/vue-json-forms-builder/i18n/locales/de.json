@@ -350,6 +350,19 @@
         "leaveGroupConfirm": "Diese Gruppe wirklich verlassen?",
         "leaveForm": "Formular verlassen",
         "leaveFormConfirm": "Dieses Formular wirklich verlassen?",
+        "leaveGroupSuccess": "Du hast die Gruppe verlassen.",
+        "leaveFormSuccess": "Du hast das Formular verlassen.",
+        "leaveOwnerDisabledHint": "Jede Ressource benötigt mindestens einen permanenten direkten Besitzer. Da kein anderer permanenter Besitzer vorhanden ist, kannst du nicht verlassen.",
+        "resource": {
+            "group": "Gruppe",
+            "form": "Formular"
+        },
+        "delete": {
+            "afterLeaveInherited": "Nach dem Verlassen behältst du den vererbten Zugriff mit der Rolle {role} auf diese {resource}.",
+            "afterLeaveNoAccess": "Nach dem Verlassen hast du keinen Zugriff mehr auf diese {resource}.",
+            "afterRemoveInherited": "Nach dem Entfernen behält {name} den vererbten Zugriff mit der Rolle {role} auf diese {resource}.",
+            "afterRemoveNoAccess": "Nach dem Entfernen hat {name} keinen Zugriff mehr auf diese {resource}."
+        },
         "columns": {
             "user": "Benutzer",
             "role": "Rolle",
@@ -414,11 +427,11 @@
     },
     "visibility": {
         "label": "Sichtbarkeit",
-        "visible": "Sichtbar",
+        "visible": "Intern",
         "private": "Privat",
-        "visibleDescription": "Jeder kann dieses Element sehen.",
+        "visibleDescription": "Jeder angemeldete Benutzer kann dieses Element sehen.",
         "privateDescription": "Nur Benutzer mit explizitem Zugriff können dieses Element sehen.",
-        "parentPrivate": "Die übergeordnete Gruppe ist privat, daher ist dieses Element ebenfalls privat und kann nicht direkt sichtbar gemacht werden. Vorher muss die übergeordnete Gruppe auf sichtbar gesetzt werden."
+        "parentPrivate": "Die übergeordnete Gruppe ist privat, daher ist dieses Element ebenfalls privat und kann nicht direkt intern gesetzt werden. Vorher muss die übergeordnete Gruppe auf intern gesetzt werden."
     },
     "apiKeys": {
         "title": "API-Schlüssel",
@@ -441,7 +454,8 @@
                 "description": "Beschreibung",
                 "descriptionPlaceholder": "Optional — Zweck dieses Schlüssels beschreiben.",
                 "expires": "Ablaufdatum",
-                "expiresHint": "Leer lassen für kein Ablaufdatum."
+                "expiresHint": "Leer lassen für kein Ablaufdatum.",
+                "expiresFuture": "Das Ablaufdatum muss in der Zukunft liegen."
             },
             "tokenTitle": "Mein API-Schlüssel",
             "tokenWarning": "Dieses Token wird nur einmal angezeigt. Kopieren und an einem sicheren Ort speichern, da der API-Schlüssel nicht erneut abgerufen werden kann.",

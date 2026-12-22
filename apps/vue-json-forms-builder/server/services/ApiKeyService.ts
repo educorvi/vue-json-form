@@ -44,6 +44,21 @@ export class ApiKeyService {
         this.repo = dataSource.getRepository(ApiKey);
     }
 
+    private _assertFutureExpiry(expiresAt: string | null | undefined): void {
+        if (!expiresAt) return;
+        const tomorrow = new Date();
+        tomorrow.setDate(tomorrow.getDate() + 1);
+        const year = tomorrow.getFullYear();
+        const month = String(tomorrow.getMonth() + 1).padStart(2, '0');
+        const day = String(tomorrow.getDate()).padStart(2, '0');
+        const minimum = `${year}-${month}-${day}`;
+        if (expiresAt < minimum) {
+            throw new ORPCError('BAD_REQUEST', {
+                message: 'API key expiration date must be in the future.',
+            });
+        }
+    }
+
     /**
      * Generate a cryptographically secure API key token.
      * Format: fb_<random-hex>
@@ -91,6 +106,7 @@ export class ApiKeyService {
         dto: CreateApiKeyBody,
         actorId?: string
     ): Promise<CreateApiKeyResponse> {
+        this._assertFutureExpiry(dto.expires_at);
         const processedName = dto.name.trim();
         if (processedName.length === 0) {
             throw new ORPCError('UNPROCESSABLE_CONTENT', {

@@ -3,7 +3,7 @@
 import { oc } from '@orpc/contract';
 import * as z from 'zod';
 
-import { zCreateApiKeyBody, zCreateApiKeyResponse, zCreateFormBody, zCreateFormPermissionBody, zCreateFormPermissionPath, zCreateFormPermissionResponse, zCreateFormQuery, zCreateFormResponse, zCreateFormVersionBody, zCreateFormVersionPath, zCreateFormVersionResponse, zCreateGroupBody, zCreateGroupPermissionBody, zCreateGroupPermissionPath, zCreateGroupPermissionResponse, zCreateGroupQuery, zCreateGroupResponse, zCreateUserResponse, zDeleteApiKeyPath, zDeleteApiKeyResponse, zDeleteFormPath, zDeleteFormPermissionPath, zDeleteFormPermissionResponse, zDeleteFormResponse, zDeleteGroupPath, zDeleteGroupPermissionPath, zDeleteGroupPermissionResponse, zDeleteGroupResponse, zGetFormLatestArtifactsPath, zGetFormLatestArtifactsQuery, zGetFormLatestArtifactsResponse, zGetFormLatestSchemaPath, zGetFormLatestSchemaResponse, zGetFormPath, zGetFormResponse, zGetFormSchemaByVersionPath, zGetFormSchemaByVersionResponse, zGetFormSchemaVersionArtifactsPath, zGetFormSchemaVersionArtifactsQuery, zGetFormSchemaVersionArtifactsResponse, zGetGroupPath, zGetGroupResponse, zGetStatusResponse, zGetUserMeResponse, zImportFormArtifactsBody, zImportFormArtifactsPath, zImportFormArtifactsQuery, zImportFormArtifactsResponse, zImportFormSchemaBody, zImportFormSchemaPath, zImportFormSchemaResponse, zListApiKeysResponse, zListFormPermissionsPath, zListFormPermissionsQuery, zListFormPermissionsResponse, zListFormsQuery, zListFormsResponse, zListFormVersionsPath, zListFormVersionsQuery, zListFormVersionsResponse, zListGroupChildrenPath, zListGroupChildrenQuery, zListGroupChildrenResponse, zListGroupHierarchyResponse, zListGroupPermissionsPath, zListGroupPermissionsQuery, zListGroupPermissionsResponse, zListGroupsQuery, zListGroupsResponse, zListUsersQuery, zListUsersResponse, zPatchApiKeyBody, zPatchApiKeyPath, zPatchApiKeyResponse, zPatchFormPermissionBody, zPatchFormPermissionPath, zPatchFormPermissionResponse, zPatchGroupPermissionBody, zPatchGroupPermissionPath, zPatchGroupPermissionResponse, zReplaceFormBody, zReplaceFormPath, zReplaceFormQuery, zReplaceFormResponse, zReplaceGroupBody, zReplaceGroupPath, zReplaceGroupResponse, zUpdateFormBody, zUpdateFormPath, zUpdateFormQuery, zUpdateFormResponse, zUpdateGroupBody, zUpdateGroupPath, zUpdateGroupResponse } from './zod.gen';
+import { zCreateApiKeyBody, zCreateApiKeyResponse, zCreateFormBody, zCreateFormPermissionBody, zCreateFormPermissionPath, zCreateFormPermissionResponse, zCreateFormQuery, zCreateFormResponse, zCreateFormVersionBody, zCreateFormVersionPath, zCreateFormVersionResponse, zCreateGroupBody, zCreateGroupPermissionBody, zCreateGroupPermissionPath, zCreateGroupPermissionResponse, zCreateGroupQuery, zCreateGroupResponse, zCreateUserResponse, zDeleteApiKeyPath, zDeleteApiKeyResponse, zDeleteFormPath, zDeleteFormPermissionPath, zDeleteFormPermissionResponse, zDeleteFormResponse, zDeleteGroupPath, zDeleteGroupPermissionPath, zDeleteGroupPermissionResponse, zDeleteGroupResponse, zGetFormLatestArtifactsPath, zGetFormLatestArtifactsQuery, zGetFormLatestArtifactsResponse, zGetFormLatestSchemaPath, zGetFormLatestSchemaResponse, zGetFormPath, zGetFormResponse, zGetFormSchemaByVersionPath, zGetFormSchemaByVersionResponse, zGetFormSchemaVersionArtifactsPath, zGetFormSchemaVersionArtifactsQuery, zGetFormSchemaVersionArtifactsResponse, zGetFormUserInheritedRolePath, zGetFormUserInheritedRoleResponse, zGetGroupPath, zGetGroupResponse, zGetGroupUserInheritedRolePath, zGetGroupUserInheritedRoleResponse, zGetStatusResponse, zGetUserMeResponse, zImportFormArtifactsBody, zImportFormArtifactsPath, zImportFormArtifactsQuery, zImportFormArtifactsResponse, zImportFormSchemaBody, zImportFormSchemaPath, zImportFormSchemaResponse, zListApiKeysResponse, zListFormPermissionsPath, zListFormPermissionsQuery, zListFormPermissionsResponse, zListFormsQuery, zListFormsResponse, zListFormVersionsPath, zListFormVersionsQuery, zListFormVersionsResponse, zListGroupChildrenPath, zListGroupChildrenQuery, zListGroupChildrenResponse, zListGroupHierarchyResponse, zListGroupPermissionsPath, zListGroupPermissionsQuery, zListGroupPermissionsResponse, zListGroupsQuery, zListGroupsResponse, zListUsersQuery, zListUsersResponse, zPatchApiKeyBody, zPatchApiKeyPath, zPatchApiKeyResponse, zPatchFormPermissionBody, zPatchFormPermissionPath, zPatchFormPermissionResponse, zPatchGroupPermissionBody, zPatchGroupPermissionPath, zPatchGroupPermissionResponse, zReplaceFormBody, zReplaceFormPath, zReplaceFormQuery, zReplaceFormResponse, zReplaceGroupBody, zReplaceGroupPath, zReplaceGroupResponse, zSearchFormUsersPath, zSearchFormUsersQuery, zSearchFormUsersResponse, zSearchGroupUsersPath, zSearchGroupUsersQuery, zSearchGroupUsersResponse, zUpdateFormBody, zUpdateFormPath, zUpdateFormQuery, zUpdateFormResponse, zUpdateGroupBody, zUpdateGroupPath, zUpdateGroupResponse } from './zod.gen';
 
 /**
  * Health check
@@ -20,10 +20,14 @@ export const getStatus = oc.route({
 /**
  * List users
  *
- * Returns a paginated, searchable and filterable list of users.
+ * Global paginated user search. Only instance administrators are allowed
+ * to use this endpoint. Resource-specific user search and inherited-role
+ * lookups are provided under `/groups/{id}/users` and
+ * `/forms/{id}/users`.
+ *
  */
 export const listUsers = oc.route({
-    description: 'Returns a paginated, searchable and filterable list of users.',
+    description: 'Global paginated user search. Only instance administrators are allowed\nto use this endpoint. Resource-specific user search and inherited-role\nlookups are provided under `/groups/{id}/users` and\n`/forms/{id}/users`.\n',
     inputStructure: 'detailed',
     method: 'GET',
     operationId: 'listUsers',
@@ -181,6 +185,41 @@ export const listGroupChildren = oc.route({
     summary: 'List children of a group',
     tags: ['Groups']
 }).input(z.object({ params: zListGroupChildrenPath, query: zListGroupChildrenQuery.optional() })).output(zListGroupChildrenResponse);
+
+/**
+ * Search users available to add to a group
+ *
+ * Searches users for permission assignment to a group. Only editors and
+ * owners with permission-management access may use this endpoint. Users
+ * who already have direct permissions on the group are excluded.
+ *
+ */
+export const searchGroupUsers = oc.route({
+    description: 'Searches users for permission assignment to a group. Only editors and\nowners with permission-management access may use this endpoint. Users\nwho already have direct permissions on the group are excluded.\n',
+    inputStructure: 'detailed',
+    method: 'GET',
+    operationId: 'searchGroupUsers',
+    path: '/groups/{id}/users/search',
+    summary: 'Search users available to add to a group',
+    tags: ['Groups']
+}).input(z.object({ params: zSearchGroupUsersPath, query: zSearchGroupUsersQuery })).output(zSearchGroupUsersResponse);
+
+/**
+ * Get a user's inherited role on a group
+ *
+ * Returns the exact user's highest non-expired inherited role on the
+ * group. The caller must be able to read the group.
+ *
+ */
+export const getGroupUserInheritedRole = oc.route({
+    description: 'Returns the exact user\'s highest non-expired inherited role on the\ngroup. The caller must be able to read the group.\n',
+    inputStructure: 'detailed',
+    method: 'GET',
+    operationId: 'getGroupUserInheritedRole',
+    path: '/groups/{id}/users/{userId}/inherited-role',
+    summary: 'Get a user\'s inherited role on a group',
+    tags: ['Groups']
+}).input(z.object({ params: zGetGroupUserInheritedRolePath })).output(zGetGroupUserInheritedRoleResponse);
 
 /**
  * List permissions for a group
@@ -491,6 +530,41 @@ export const getFormSchemaVersionArtifacts = oc.route({
 }).input(z.object({ params: zGetFormSchemaVersionArtifactsPath, query: zGetFormSchemaVersionArtifactsQuery.optional() })).output(zGetFormSchemaVersionArtifactsResponse);
 
 /**
+ * Search users available to add to a form
+ *
+ * Searches users for permission assignment to a form. Only editors and
+ * owners with permission-management access may use this endpoint. Users
+ * who already have direct permissions on the form are excluded.
+ *
+ */
+export const searchFormUsers = oc.route({
+    description: 'Searches users for permission assignment to a form. Only editors and\nowners with permission-management access may use this endpoint. Users\nwho already have direct permissions on the form are excluded.\n',
+    inputStructure: 'detailed',
+    method: 'GET',
+    operationId: 'searchFormUsers',
+    path: '/forms/{id}/users/search',
+    summary: 'Search users available to add to a form',
+    tags: ['Forms']
+}).input(z.object({ params: zSearchFormUsersPath, query: zSearchFormUsersQuery })).output(zSearchFormUsersResponse);
+
+/**
+ * Get a user's inherited role on a form
+ *
+ * Returns the exact user's highest non-expired inherited role on the
+ * form. The caller must be able to read the form.
+ *
+ */
+export const getFormUserInheritedRole = oc.route({
+    description: 'Returns the exact user\'s highest non-expired inherited role on the\nform. The caller must be able to read the form.\n',
+    inputStructure: 'detailed',
+    method: 'GET',
+    operationId: 'getFormUserInheritedRole',
+    path: '/forms/{id}/users/{userId}/inherited-role',
+    summary: 'Get a user\'s inherited role on a form',
+    tags: ['Forms']
+}).input(z.object({ params: zGetFormUserInheritedRolePath })).output(zGetFormUserInheritedRoleResponse);
+
+/**
  * List permissions for a form
  *
  * Returns a paginated list of permissions (both user and group permissions).
@@ -637,6 +711,8 @@ export const contract = {
     updateGroup,
     replaceGroup,
     listGroupChildren,
+    searchGroupUsers,
+    getGroupUserInheritedRole,
     listGroupPermissions,
     createGroupPermission,
     deleteGroupPermission,
@@ -655,6 +731,8 @@ export const contract = {
     createFormVersion,
     getFormSchemaByVersion,
     getFormSchemaVersionArtifacts,
+    searchFormUsers,
+    getFormUserInheritedRole,
     listFormPermissions,
     createFormPermission,
     deleteFormPermission,

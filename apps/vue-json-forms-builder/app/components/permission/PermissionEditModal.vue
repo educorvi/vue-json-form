@@ -12,6 +12,8 @@ import { tomorrowDateOnly } from '@/utils/date';
 const props = defineProps<{
     modelValue: boolean;
     permission: PermissionEntry | null;
+    resourceType: 'groups' | 'forms';
+    resourceId: string;
     /** The inherited role for this user (if any) – used to restrict role downgrades */
     inheritedRole: ElementRole | null;
     /**
@@ -30,11 +32,13 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const orpc = useNuxtApp().$orpc;
 
 const ROLES = ['owner', 'editor', 'guest'] as const;
 const editRole = ref<ElementRole>('editor');
 const editExpire = ref('');
 const expireExpanded = ref(false);
+const exactInheritedRole = ref<ElementRole | null>(props.inheritedRole);
 
 const futureDateMin = tomorrowDateOnly();
 
@@ -44,7 +48,7 @@ const roleOptions = computed(() => {
             props.lockOwnerRole && role !== 'owner';
         const assignable = lockedByOnlyOwner
             ? false
-            : isRoleAssignable(role, props.inheritedRole);
+            : isRoleAssignable(role, exactInheritedRole.value);
         return {
             value: role,
             label: t(`permissions.roles.${role}`),
@@ -56,8 +60,8 @@ const roleOptions = computed(() => {
 
 const roleInvalid = computed(
     () =>
-        (!!props.inheritedRole &&
-            !isRoleAssignable(editRole.value, props.inheritedRole)) ||
+        (!!exactInheritedRole.value &&
+            !isRoleAssignable(editRole.value, exactInheritedRole.value)) ||
         (!!props.lockOwnerRole &&
             editRole.value !== 'owner')
 );
@@ -94,6 +98,29 @@ watch(
                 ? props.permission.expire.slice(0, 10)
                 : '';
             expireExpanded.value = !!editExpire.value;
+            exactInheritedRole.value = props.inheritedRole;
+            if (props.permission.user?.id) {
+                const userId = props.permission.user.id;
+                const router =
+                    props.resourceType === 'groups'
+                        ? orpc.groups
+                        : orpc.forms;
+                void router.users
+                    .inheritedRole({
+                        params: { id: props.resourceId, userId },
+                    })
+                    .then((user) => {
+                        if (props.permission?.user?.id === userId) {
+                            exactInheritedRole.value =
+                                (user.inherited_role as ElementRole | null) ?? null;
+                        }
+                    })
+                    .catch(() => {
+                        if (props.permission?.user?.id === userId) {
+                            exactInheritedRole.value = props.inheritedRole;
+                        }
+                    });
+            }
         }
     }
 );
@@ -140,14 +167,14 @@ watch(
                 {{ t('permissions.onlyOwner.roleLockedHint') }}
             </BFormInvalidFeedback>
             <BFormInvalidFeedback
-                v-else-if="roleInvalid && inheritedRole"
+                v-else-if="roleInvalid && exactInheritedRole"
                 :state="false"
                 force-show
             >
                 <Icon name="ph:info" :size="14" />
                 {{
                     t('permissions.form.inheritHint', {
-                        role: t(`permissions.roles.${inheritedRole}`),
+                        role: t(`permissions.roles.${exactInheritedRole}`),
                     })
                 }}
             </BFormInvalidFeedback>

@@ -15,11 +15,11 @@ import type {
 import type { ElementRole } from '@/utils/api-types';
 import {
     usePermission,
-    getHighestInheritedRole,
     ROLE_HIERARCHY,
 } from '@/composables/usePermission';
 import type { ResourceWithAccess } from '@/composables/useResourceAccess';
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
+import PermissionAccessNotice from '@/components/permission/PermissionAccessNotice.vue';
 import { getErrorMessage } from '@/utils/errors';
 
 const props = defineProps<{
@@ -27,6 +27,10 @@ const props = defineProps<{
     resourceId: string;
     /** The fetched group/form (carries `effective_role` from the server). */
     resource: ResourceWithAccess | null;
+}>();
+
+const emit = defineEmits<{
+    updateOwnPermission: [permission: PermissionEntry | null];
 }>();
 
 const { t } = useI18n();
@@ -61,6 +65,24 @@ const {
     patchPermission,
     deletePermission,
 } = usePermission(orpc, props.resourceType, () => props.resourceId);
+
+const ownDirectPermission = computed<PermissionEntry | null>(() => {
+    const id = currentUserId.value;
+    if (!id) return null;
+    return (
+        permissions.value.find(
+            (permission) =>
+                permission.scope === 'direct' &&
+                permission.user?.id === id
+        ) ?? null
+    );
+});
+
+watch(
+    ownDirectPermission,
+    (permission) => emit('updateOwnPermission', permission),
+    { immediate: true }
+);
 
 // Group list uses `order_by` (firstname/lastname/email), form list uses
 // `sortBy` (name) — so the sort options differ per resource type.
@@ -108,6 +130,11 @@ async function handleAdd(data: {
         notify(t('permissions.addSuccess'), 'success');
         showAddModal.value = false;
         await fetchPermissions();
+        await refreshNuxtData(
+            props.resourceType === 'groups'
+                ? `group-edit-${props.resourceId}`
+                : `form-edit-${props.resourceId}`
+        );
     } catch (err: unknown) {
         const msg = getErrorMessage(err);
         notify(`${t('permissions.createError')}: ${msg}`, 'danger');
@@ -132,10 +159,7 @@ const inheritedRoleForEdit = ref<ElementRole | null>(null);
 
 function onEdit(perm: PermissionEntry) {
     editingPermission.value = perm;
-    inheritedRoleForEdit.value = getHighestInheritedRole(
-        permissions.value,
-        perm.user?.id ?? 0
-    );
+    inheritedRoleForEdit.value = null;
     showEditModal.value = true;
 }
 
@@ -184,6 +208,11 @@ async function applyEdit(
         showEditModal.value = false;
         editingPermission.value = null;
         await fetchPermissions();
+        await refreshNuxtData(
+            props.resourceType === 'groups'
+                ? `group-edit-${props.resourceId}`
+                : `form-edit-${props.resourceId}`
+        );
     } catch (err: unknown) {
         const msg = getErrorMessage(err);
         notify(`${t('permissions.patchError')}: ${msg}`, 'danger');
@@ -245,6 +274,11 @@ async function confirmTypedAction() {
         showEditModal.value = false;
         editingPermission.value = null;
         await fetchPermissions();
+        await refreshNuxtData(
+            props.resourceType === 'groups'
+                ? `group-edit-${props.resourceId}`
+                : `form-edit-${props.resourceId}`
+        );
     } catch (err: unknown) {
         const msg = getErrorMessage(err);
         typedConfirmError.value = msg;
@@ -265,19 +299,48 @@ async function confirmTypedAction() {
 
 const showDeleteModal = ref(false);
 const deletingPermission = ref<PermissionEntry | null>(null);
+const deleteInheritedRole = ref<ElementRole | null>(null);
 const deletePending = ref(false);
 const deleteError = ref<string | null>(null);
 
-function onDelete(perm: PermissionEntry) {
-    // Removing your own owner permission while being the only owner is not
-    // allowed — warn and require typed confirmation first.
-    if (isOwnRow(perm) && perm.role === 'owner' && isOnlyOwner.value) {
-        openTypedConfirm({ kind: 'delete-self', permission: perm });
+async function onDelete(perm: PermissionEntry) {
+    // The only permanent direct owner cannot remove or leave their permission.
+    if (
+        isOwnRow(perm) &&
+        perm.role === 'owner' &&
+        isOnlyOwner.value &&
+        !perm.expire
+    ) {
         return;
     }
     deletingPermission.value = perm;
+    deleteInheritedRole.value = perm.inherited_role ?? null;
     deleteError.value = null;
     showDeleteModal.value = true;
+
+    if (perm.user?.id) {
+        const userId = perm.user.id;
+        const router =
+            props.resourceType === 'groups' ? orpc.groups : orpc.forms;
+        void router.users
+            .inheritedRole({
+                params: {
+                    id: props.resourceId,
+                    userId,
+                },
+            })
+            .then((result) => {
+                if (deletingPermission.value?.id === perm.id) {
+                    deleteInheritedRole.value =
+                        (result.inherited_role as ElementRole | null) ?? null;
+                }
+            })
+            .catch(() => {
+                if (deletingPermission.value?.id === perm.id) {
+                    deleteInheritedRole.value = perm.inherited_role ?? null;
+                }
+            });
+    }
 }
 
 async function confirmDelete() {
@@ -290,6 +353,11 @@ async function confirmDelete() {
         showDeleteModal.value = false;
         deletingPermission.value = null;
         await fetchPermissions();
+        await refreshNuxtData(
+            props.resourceType === 'groups'
+                ? `group-edit-${props.resourceId}`
+                : `form-edit-${props.resourceId}`
+        );
     } catch (err: unknown) {
         const msg = getErrorMessage(err);
         deleteError.value = msg;
@@ -351,6 +419,7 @@ async function confirmDelete() {
             :current-page="currentPage"
             :page-size="pageSize"
             :can-manage="canManage"
+            :is-only-owner="isOnlyOwner"
             :current-user-id="currentUserId"
             :resource-type="resourceType"
             @update:current-page="currentPage = $event"
@@ -373,6 +442,8 @@ async function confirmDelete() {
     <PermissionEditModal
         v-model="showEditModal"
         :permission="editingPermission"
+        :resource-type="resourceType"
+        :resource-id="resourceId"
         :inherited-role="inheritedRoleForEdit"
         :lock-owner-role="
             !!(
@@ -423,6 +494,13 @@ async function confirmDelete() {
                 :user-id="deletingPermission.user?.id"
             />
         </div>
+        <PermissionAccessNotice
+            v-if="deletingPermission"
+            :mode="isOwnRow(deletingPermission) ? 'leave' : 'remove'"
+            :inherited-role="deleteInheritedRole"
+            :name="deletingPermission.user?.name ?? ''"
+            :resource-type="resourceType"
+        />
         <BAlert v-if="deleteError" show variant="danger" class="mb-0">
             {{ deleteError }}
         </BAlert>

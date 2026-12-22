@@ -125,6 +125,19 @@ describe('Form permissions', () => {
     });
 
     describe('expiration dates', () => {
+        it('allows a temporary owner while a permanent owner remains', async () => {
+            const form = await createTestForm(admin);
+            const perm = await createPermission(
+                permissions,
+                form.id,
+                targetUser.userId,
+                'owner',
+                '2030-01-15'
+            );
+            expect(perm.role).toBe('owner');
+            expect(perm.expire).toBe('2030-01-15');
+        });
+
         it('rejects an expiration date that is not in the future', async () => {
             const form = await createTestForm(admin);
             const { code } = new ORPCError('BAD_REQUEST');

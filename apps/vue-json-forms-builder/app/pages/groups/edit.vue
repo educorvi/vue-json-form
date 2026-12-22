@@ -4,6 +4,7 @@
  * Path is the URL-encoded group path.
  */
 import type { Visibility } from '@/utils/api-types';
+import type { PermissionEntry } from '@/composables/usePermission';
 
 import ConfirmTypingDelete from '@/components/utils/ConfirmTypingDelete.vue';
 import { getErrorMessage } from '@/utils/errors';
@@ -106,6 +107,38 @@ async function onSaveGeneral() {
 }
 
 // ── Advanced section (delete) state ───────────────────────────────────────
+const ownPermission = ref<PermissionEntry | null>(null);
+const leavePending = ref(false);
+const leaveError = ref<string | null>(null);
+const leaveDisabled = computed(
+    () =>
+        ownPermission.value?.role === 'owner' &&
+        !ownPermission.value.expire &&
+        (group.value?.is_only_owner ?? false)
+);
+
+async function onLeave() {
+    if (!group.value || !ownPermission.value || leaveDisabled.value) return;
+    leavePending.value = true;
+    leaveError.value = null;
+    try {
+        await orpc.groups.permissions.delete({
+            params: {
+                id: groupPath.value,
+                permissionId: ownPermission.value.id,
+            },
+        });
+        ownPermission.value = null;
+        notify(t('permissions.leaveGroupSuccess'), 'success');
+        await refreshNuxtData(`group-edit-${groupPath.value}`);
+        router.push(Routes.GROUPS);
+    } catch (err: unknown) {
+        leaveError.value = getErrorMessage(err);
+    } finally {
+        leavePending.value = false;
+    }
+}
+
 const showDeleteModal = ref(false);
 const deletePending = ref(false);
 const deleteError = ref<string | null>(null);
@@ -182,12 +215,13 @@ function goDetail() {
         </template>
         <template v-else-if="group">
             <!-- General settings (includes read-only metadata + edit fields) -->
-            <GroupSettingsGeneral
+            <ResourceSettingsGeneral
+                resource-type="groups"
                 v-model="editTitle"
                 :description="editDescription"
-                :group-id="group.id"
-                :group-path="groupPath"
-                :group-name="group.name ?? ''"
+                :resource-id="group.id"
+                :resource-path="groupPath"
+                :resource-name="group.name ?? ''"
                 :saving="saving"
                 :saved-msg="savedMsg"
                 :save-error="saveErrorMsg"
@@ -205,10 +239,19 @@ function goDetail() {
                 resource-type="groups"
                 :resource-id="groupPath"
                 :resource="group"
+                @update-own-permission="ownPermission = $event"
             />
 
             <!-- Advanced settings -->
-            <GroupSettingsAdvanced @delete="showDeleteModal = true" />
+            <ResourceSettingsAdvanced
+                resource-type="groups"
+                :leave-permission="ownPermission"
+                :leave-disabled="leaveDisabled"
+                :leave-pending="leavePending"
+                :leave-error="leaveError"
+                @leave="onLeave"
+                @delete="showDeleteModal = true"
+            />
         </template>
 
         <!-- Delete modal -->
